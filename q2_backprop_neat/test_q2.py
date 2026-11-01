@@ -1,0 +1,489 @@
+"""Regression and invariant tests for the Q2 refinement infrastructure.
+
+    python test_q2.py
+
+Exits non-zero if any check fails. Runs are small (budgets of a few thousand
+steps) and go to a temporary directory; nothing is written under runs/.
+Each block names the plan issue it covers.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import csv
+import io
+import json
+import pickle
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+import neat
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import main as M  # noqa: E402
+import refine as R  # noqa: E402
+from budget import StepBudget  # noqa: E402
+from capped_genome import CappedGenome, enabled_count, make_config  # noqa: E402
+from champion_io import ChampionMismatch, load_champion, theta_hash  # noqa: E402
+from datasets import get_dataset  # noqa: E402
+from network import GenomeNetwork  # noqa: E402
+from splits import fit_val, split_indices  # noqa: E402
+
+CONFIG = HERE / "neat_config.ini"
+SCAFFOLD = "d49f304"
+TMP = Path(tempfile.mkdtemp(prefix="q2chk_"))
+results: list[bool] = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
+    return bool(ok)
+
+
+def section(title):
+    print(f"\n{title}")
+
+
+def config_with(**overrides) -> Path:
+    """A copy of the NEAT config with some values replaced."""
+    text = CONFIG.read_text()
+    for key, value in overrides.items():
+        text, n = re.subn(rf"(?m)^({key}\s*=\s*).*$", rf"\g<1>{value}", text)
+        assert n == 1, key
+    path = TMP / f"cfg_{abs(hash(tuple(sorted(overrides.items()))))}.ini"
+    path.write_text(text)
+    return path
+
+
+def run(*argv, quiet=True) -> tuple[int, Path]:
+    """main.main in-process; returns (exit code, run dir)."""
+    argv = list(argv)
+    run_id = argv[argv.index("--run-id") + 1]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        try:
+            code = M.main([*argv, "--runs-dir", str(TMP / "runs"), "--quiet"])
+        except SystemExit as e:
+            code = e.code
+    if not quiet:
+        print(buf.getvalue())
+    return code, TMP / "runs" / run_id
+
+
+def lines(run_dir):
+    return [json.loads(l) for l in (run_dir / "evaluations.jsonl").read_text().splitlines()]
+
+
+def random_genomes(config, n, seed, mutations=25):
+    random.seed(seed)
+    if getattr(config.genome_config, "innovation_tracker", None) is None:
+        config.genome_config.innovation_tracker = neat.InnovationTracker()
+    out = []
+    for i in range(n):
+        g = config.genome_type(i)
+        g.configure_new(config.genome_config)
+        for _ in range(mutations):
+            g.mutate(config.genome_config)
+        out.append(g)
+    return out
+
+
+class patched:
+    """Temporarily replace an attribute."""
+    def __init__(self, obj, name, value):
+        self.obj, self.name, self.value = obj, name, value
+
+    def __enter__(self):
+        self.old = getattr(self.obj, self.name)
+        setattr(self.obj, self.name, self.value)
+
+    def __exit__(self, *exc):
+        setattr(self.obj, self.name, self.old)
+
+
+# --------------------------------------------------------------------------
+section("Issue 1 — forward pass, decision-aligned logit, gradients")
+rich = make_config(config_with(activation_mutate_rate=0.5, node_add_prob=0.6,
+                               conn_add_prob=0.7))
+rng = np.random.default_rng(0)
+X = rng.normal(0, 1.2, size=(200, 2))
+genomes = random_genomes(rich, 50, seed=1)
+same = all(np.array_equal(R.output(GenomeNetwork(g, rich), GenomeNetwork(g, rich).get_params(), X),
+                          GenomeNetwork(g, rich).forward(X)) for g in genomes)
+hidden = sum(len(GenomeNetwork(g, rich).eval_order) - 1 for g in genomes)
+check("refine.output == GenomeNetwork.forward bit for bit on 50 random genomes", same,
+      f"{hidden} hidden nodes in total")
+
+out_key = rich.genome_config.output_keys[0]
+mismatch = {}
+for act in ("sigmoid", "tanh", "relu", "identity"):
+    bad = 0
+    for g in genomes:
+        g2 = copy.deepcopy(g)
+        g2.nodes[out_key].activation = act
+        net = GenomeNetwork(g2, rich)
+        bad += int(np.sum((R.logits(net, net.get_params(), X) > 0) != net.predict(X).astype(bool)))
+    mismatch[act] = bad
+check("sign(u) > 0 equals predict() for every output activation",
+      not any(mismatch.values()), f"mismatches {mismatch}")
+
+
+def fd_check(act_mode, seed):
+    gs = random_genomes(rich, 12, seed=seed)
+    worst, n_nonzero, n_rows = 0.0, 0, 0
+    r = np.random.default_rng(seed)
+    for g in gs:
+        for node in g.nodes.values():
+            node.activation = act_mode if act_mode != "mixed" else r.choice(["sigmoid", "tanh", "relu"])
+        net = GenomeNetwork(g, rich)
+        theta = net.get_params() + r.normal(0, 0.3, net.n_params)
+        Xs = r.normal(0, 1.0, size=(80, 2))
+        pre, _, _ = R._forward(net, theta, Xs)
+        # keep only rows where no pre-activation is within 1e-3 of a relu kink
+        margin = np.min(np.abs(np.vstack(list(pre.values()))), axis=0) if pre else np.ones(len(Xs))
+        Xs = Xs[margin > 1e-3]
+        n_rows += len(Xs)
+        ys = (r.random(len(Xs)) < 0.5).astype(float)
+        _, g_an = R.loss_and_grad(net, theta, Xs, ys)
+        h = 1e-6
+        g_fd = np.array([(R.loss(net, theta + h * e, Xs, ys) - R.loss(net, theta - h * e, Xs, ys)) / (2 * h)
+                         for e in np.eye(len(theta))])
+        worst = max(worst, np.max(np.abs(g_an - g_fd)) / max(1e-3, np.max(np.abs(g_an))))
+        n_nonzero += int(np.sum(np.abs(g_an) > 1e-8))
+    return worst, n_nonzero, n_rows
+
+
+for mode, seed in (("sigmoid", 11), ("tanh", 12), ("relu", 13), ("mixed", 14)):
+    worst, nz, rows = fd_check(mode, seed)
+    check(f"finite differences agree: all {mode}", worst < 1e-6,
+          f"max relative error {worst:.1e}, {nz} non-zero gradient entries, {rows} rows")
+
+xor = make_config(CONFIG)
+X_fit, y_fit, X_val, y_val = fit_val("xor")
+g = random_genomes(xor, 1, seed=3, mutations=5)[0]
+net = GenomeNetwork(g, xor)
+lo, hi = R.param_bounds(net, xor.genome_config)
+theta, _ = R.refine(net, X_fit, y_fit, 50, 0.05, lo, hi)
+check("50 Adam steps lower the fit-set loss",
+      R.loss(net, theta, X_fit, y_fit) < R.loss(net, net.get_params(), X_fit, y_fit),
+      f"{R.loss(net, net.get_params(), X_fit, y_fit):.4f} -> {R.loss(net, theta, X_fit, y_fit):.4f}")
+
+# --------------------------------------------------------------------------
+section("Issue 2 — hall-of-fame snapshots survive elitism")
+pop = neat.Population(xor, seed=4)
+evo = M.Evolution(xor, X_fit, y_fit, strategy="lamarck", steps=10, quota=20,
+                  budget=StepBudget(10**6), keep_all=True)
+pop.run(evo.evaluate, 8)
+by_id = defaultdict(list)
+for s in evo.snapshots:
+    by_id[s.genome_id].append(s)
+multi = [v for v in by_id.values() if len({s.theta_hash for s in v}) >= 2]
+check("some genome id is evaluated in >= 2 generations with different theta", multi,
+      f"{len(multi)} such ids")
+
+
+def rebuilt(s):
+    net = GenomeNetwork(s.genotype, xor)
+    net.set_params(s.theta_used)
+    acc = net.accuracy(X_fit, y_fit)
+    return acc, acc - s.penalty, theta_hash(net.get_params())
+
+
+ok = all(rebuilt(s) == (s.fit_acc_post, s.fitness, s.theta_hash) for s in evo.hall)
+check("every hall snapshot, rebuilt from its own genotype + theta, reproduces its record",
+      ok, f"{len(evo.hall)} hall snapshots")
+latest_by_id = {}
+for s in evo.snapshots:                  # the old way: theta stored by genome id
+    latest_by_id[s.genome_id] = s.theta_used
+old = multi[0][0]
+check("regression: a by-id theta store pairs an old snapshot with a newer theta",
+      theta_hash(latest_by_id[old.genome_id]) != old.theta_hash,
+      f"genome {old.genome_id}: gen {old.generation} snapshot vs latest of "
+      f"{len(by_id[old.genome_id])} evaluations")
+
+# --------------------------------------------------------------------------
+section("Issue 3 — champion artifacts and the only loader")
+base = ["--dataset", "xor", "--steps", "10", "--budget", "2000", "--seed", "1"]
+code_l, run_l = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L")
+code_b, run_b = run(*base, "--inherit", "baldwin", "--refine-fraction", "0.2", "--run-id", "B")
+code_b2, run_b2 = run("--dataset", "spiral", "--steps", "30", "--budget", "6000", "--seed", "2",
+                      "--inherit", "baldwin", "--refine-fraction", "1.0", "--run-id", "B2")
+check("small lamarck / baldwin runs exit 0", (code_l, code_b, code_b2) == (0, 0, 0),
+      f"{code_l}, {code_b}, {code_b2}")
+for rd in (run_l, run_b, run_b2):
+    try:
+        load_champion(rd)
+        check(f"load_champion verifies {rd.name}", True)
+    except ChampionMismatch as e:
+        check(f"load_champion verifies {rd.name}", False, str(e))
+
+sel = json.loads((run_b2 / "selection.json").read_text())
+cfg_b2 = make_config(run_b2 / "neat_config.ini")
+with (run_b2 / "champion_genotype.pkl").open("rb") as fh:    # test-only direct read
+    genotype = pickle.load(fh)
+theta = np.load(run_b2 / "champion_theta.npy")
+Xs, ys, _, _ = fit_val("spiral")
+net_geno = GenomeNetwork(genotype, cfg_b2)
+net_champ, _, _ = load_champion(run_b2)
+net_champ = GenomeNetwork(net_champ, cfg_b2)
+check("regression: the Baldwinian genotype is a different network from the refined champion",
+      sel["champion"]["steps"] > 0 and not np.array_equal(net_geno.get_params(), theta)
+      and R.loss(net_geno, net_geno.get_params(), Xs, ys) != R.loss(net_champ, theta, Xs, ys),
+      f"fit accuracy: genotype {net_geno.accuracy(Xs, ys):.3f} vs refined champion "
+      f"{net_champ.accuracy(Xs, ys):.3f}")
+
+for name, tamper in (
+        ("theta", lambda d: np.save(d / "champion_theta.npy",
+                                    np.load(d / "champion_theta.npy") + np.r_[1e-12, np.zeros(len(theta) - 1)])),
+        ("genotype", lambda d: (d / "champion_genotype.pkl").write_bytes(
+            pickle.dumps(random_genomes(cfg_b2, 1, seed=9)[0]))),
+        ("champion", lambda d: (d / "champion.pkl").write_bytes(pickle.dumps(genotype)))):
+    d = TMP / f"tamper_{name}"
+    shutil.copytree(run_b2, d)
+    tamper(d)
+    try:
+        load_champion(d)
+        check(f"tampered {name} file is rejected", False, "loaded without error")
+    except ChampionMismatch as e:
+        check(f"tampered {name} file is rejected", True, str(e))
+
+q2_files = [p for p in HERE.glob("*.py") if p.name != "test_q2.py"]
+loaders = sorted(p.name for p in q2_files if "pickle.load" in p.read_text())
+check("pickle.load appears only in champion_io.py", loaders == ["champion_io.py"], str(loaders))
+
+# --------------------------------------------------------------------------
+section("Issue 4 — the connection cap")
+# growth-heavy: unconstrained, ~20% of evaluations exceed 6 connections within 40 generations
+hot = config_with(conn_add_prob=0.9, node_add_prob=0.6, conn_delete_prob=0.0,
+                  node_delete_prob=0.0, enabled_mutate_rate=0.3)
+grow = ["--dataset", "xor", "--steps", "5", "--refine-fraction", "0.1", "--budget", "2000",
+        "--seed", "1", "--config", str(hot)]
+capped = make_config(hot, max_conns=6)
+random.seed(7)
+capped.genome_config.innovation_tracker = neat.InnovationTracker()
+pop_c = {}
+for i in range(50):
+    g = CappedGenome(i)
+    g.configure_new(capped.genome_config)
+    g.fitness = random.random()
+    pop_c[i] = g
+worst, next_key = 0, 50
+for _ in range(200):
+    keys = list(pop_c)
+    children = {}
+    for _ in range(50):
+        a, b = random.sample(keys, 2)
+        child = CappedGenome(next_key)
+        child.configure_crossover(pop_c[a], pop_c[b], capped.genome_config)
+        child.mutate(capped.genome_config)
+        child.fitness = random.random()
+        children[next_key] = child
+        next_key += 1
+        worst = max(worst, enabled_count(child))
+    pop_c = children
+check("200 generations of mutation + crossover never exceed 6 enabled connections",
+      worst <= 6, f"max {worst}, repair fired {CappedGenome.repairs} times")
+
+code, rd = run(*grow, "--inherit", "baldwin", "--max-conns", "6", "--run-id", "C")
+budget = json.loads((rd / "budget.json").read_text())
+sel = json.loads((rd / "selection.json").read_text()) if code == 0 else {}
+check("capped run: exit 0, every evaluation <= 6, eligible steps == spent, champion <= 6",
+      code == 0 and max(l["conns"] for l in lines(rd)) <= 6
+      and budget["eligible_steps"] == budget["spent"] == 2000 and sel["champion"]["conns"] <= 6,
+      f"max conns {max(l['conns'] for l in lines(rd))}, repairs {budget['cap_repairs']}")
+
+
+class Leaky(CappedGenome):
+    """A cap that is not enforced: the bug the in-run check exists for."""
+    mutate_add_connection = neat.DefaultGenome.mutate_add_connection
+    mutate_add_node = neat.DefaultGenome.mutate_add_node
+
+    def _repair(self):
+        pass
+
+
+def leaky_config(path, max_conns=None):
+    c = make_config(path, max_conns)
+    c.genome_type = Leaky
+    return c
+
+
+with patched(M, "make_config", leaky_config):
+    code, rd = run(*grow, "--inherit", "baldwin", "--max-conns", "6", "--run-id", "C_leak")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+check("an over-cap genome reaching evaluation exits 4, failure.json, no champion",
+      code == 4 and fail.get("exit_code") == 4 and not (rd / "champion.pkl").exists(),
+      fail.get("reason", f"exit {code}"))
+try:
+    M.select_champion(evo.hall, xor, X_val, y_val, max_conns=1)
+    check("selection with no candidate under the cap raises (exit 5)", False)
+except M.RunFailure as e:
+    check("selection with no candidate under the cap raises (exit 5)", e.code == 5, str(e))
+
+# --------------------------------------------------------------------------
+section("Issue 5 — plain-NEAT control and scaffold compatibility")
+scaffold = TMP / "scaffold"
+scaffold.mkdir()
+for f in ("main.py", "network.py", "budget.py", "datasets.py", "neat_config.ini"):
+    blob = subprocess.run(["git", "show", f"{SCAFFOLD}:q2_backprop_neat/{f}"], cwd=HERE,
+                          capture_output=True, check=True).stdout
+    (scaffold / f).write_bytes(blob)
+subprocess.run([sys.executable, "main.py", "--dataset", "xor", "--generations", "6",
+                "--seed", "3", "--quiet", "--run-id", "compat"], cwd=scaffold,
+               capture_output=True, check=True)
+with (scaffold / "runs" / "compat" / "fitness_history.csv").open() as fh:
+    theirs = [(int(r["generation"]), float(r["best_fitness"]), float(r["mean_fitness"]))
+              for r in csv.DictReader(fh)]
+X_tr, y_tr, _, _ = get_dataset("xor")        # compatibility only: full train split
+fresh = make_config(CONFIG)    # a config carries its node indexer across populations
+pop = neat.Population(fresh, seed=3)
+evo0 = M.Evolution(fresh, X_tr, y_tr, strategy="none", steps=0, quota=0, budget=StepBudget())
+pop.run(evo0.evaluate, 6)
+ours = [(h["generation"], h["best_fitness"], h["mean_fitness"]) for h in evo0.history]
+check("no-refinement path on the full train split reproduces the scaffold's history",
+      ours == theirs, f"{len(theirs)} generations compared")
+
+for argv in (["--inherit", "lamarck", "--steps", "0", "--generations", "5"],
+             ["--inherit", "none", "--steps", "10"],
+             ["--inherit", "none", "--steps", "0"]):
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            M.parse_args(argv)
+        check(f"argparse rejects {' '.join(argv)}", False)
+    except SystemExit as e:
+        check(f"argparse rejects {' '.join(argv)}", e.code == 2)
+code, rd = run("--dataset", "xor", "--inherit", "none", "--steps", "0", "--generations", "5",
+               "--run-id", "plain")
+b = json.loads((rd / "budget.json").read_text())
+check("formal plain-NEAT control: exit 0, zero steps, validation-selected champion",
+      code == 0 and b["spent"] == 0 and "val_acc" in json.loads(
+          (rd / "selection.json").read_text())["champion"])
+
+# --------------------------------------------------------------------------
+section("Issue 6 — inheritance invariants")
+ev_l, ev_b = lines(run_l), lines(run_b)
+check("lamarck: params after evaluation == theta used, every evaluation",
+      all(l["theta_post"] == l["theta_used"] for l in ev_l),
+      f"{sum(l['theta_used'] != l['theta_pre'] for l in ev_l)} of {len(ev_l)} changed")
+check("baldwin: genome unchanged by evaluation, every evaluation",
+      all(l["theta_post"] == l["theta_pre"] and l["genotype_hash_post"] == l["genotype_hash_pre"]
+          for l in ev_b),
+      f"{sum(l['theta_used'] != l['theta_pre'] for l in ev_b)} of {len(ev_b)} refined away from theta_pre")
+
+frozen = make_config(config_with(
+    weight_mutate_rate=0.0, weight_replace_rate=0.0, bias_mutate_rate=0.0,
+    bias_replace_rate=0.0, activation_mutate_rate=0.0, enabled_mutate_rate=0.0,
+    conn_add_prob=0.0, conn_delete_prob=0.0, node_add_prob=0.0, node_delete_prob=0.0))
+for strategy in ("lamarck", "baldwin"):
+    pop = neat.Population(frozen, seed=6)
+    e = M.Evolution(frozen, X_fit, y_fit, strategy=strategy, steps=10, quota=100,
+                    budget=StepBudget(10**6), keep_all=True)
+    pop.run(e.evaluate, 2)
+    refined, pre = defaultdict(set), defaultdict(set)
+    for s in e.snapshots:
+        if s.generation == 0:
+            n = GenomeNetwork(s.genotype, frozen)
+            for ci, key in enumerate(n.conns):
+                refined[key].add(float(s.theta_used[ci]))
+                pre[key].add(float(s.theta_pre[ci]))
+    want, other = (refined, pre) if strategy == "lamarck" else (pre, refined)
+    inherited = [(k, c.weight) for s in e.snapshots if s.generation == 1
+                 for k, c in s.genotype.connections.items() if c.enabled]
+    check(f"{strategy}: offspring weights come from parents' "
+          f"{'refined' if strategy == 'lamarck' else 'unrefined'} values",
+          all(w in want[k] for k, w in inherited)
+          and sum(w not in other[k] for k, w in inherited) > 0,
+          f"{len(inherited)} inherited weights, "
+          f"{sum(w not in other[k] for k, w in inherited)} absent from the other strategy's set")
+
+
+def writes_back(strategy, net, genome):
+    net.write_back(genome)
+
+
+def never_writes(strategy, net, genome):
+    pass
+
+
+for strategy, broken in (("baldwin", writes_back), ("lamarck", never_writes)):
+    with patched(M, "apply_inheritance", broken):
+        code, rd = run(*base, "--inherit", strategy, "--refine-fraction", "0.2",
+                       "--run-id", f"broken_{strategy}")
+    fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+    check(f"broken {strategy} inheritance is caught in-run: exit 6, no champion",
+          code == 6 and not (rd / "champion.pkl").exists(), fail.get("reason", f"exit {code}"))
+
+# --------------------------------------------------------------------------
+section("Budget")
+b = json.loads((run_l / "budget.json").read_text())
+check("spend == limit == sum of per-generation charges == sum of logged steps",
+      b["spent"] == 2000 == sum(b["per_generation"]) == sum(l["steps"] for l in ev_l)
+      and b["refinements"] == sum(l["refined"] for l in ev_l), b["summary"])
+code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--generations", "20",
+               "--run-id", "over")
+check("an allocation that cannot fit is refused before starting (exit 2, no run dir)",
+      code == 2 and not rd.exists())
+with patched(M, "StepBudget", lambda limit: StepBudget(limit - 50)):
+    code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "short")
+b = json.loads((rd / "budget.json").read_text())
+check("a budget smaller than planned fails in-run: exit 3, never over the limit, no champion",
+      code == 3 and b["spent"] <= b["limit"] and not (rd / "champion.pkl").exists(),
+      f"{b['summary']}")
+check("budget.py and datasets.py unchanged since the scaffold",
+      subprocess.run(["git", "diff", "--quiet", SCAFFOLD, "--", "budget.py", "datasets.py"],
+                     cwd=HERE).returncode == 0)
+
+# --------------------------------------------------------------------------
+section("Issue 7 — held-out isolation, splits, determinism")
+fit_idx, val_idx = split_indices("spiral")
+X_tr, y_tr, X_te, y_te = get_dataset("spiral")   # test-only: overlap check, no metrics
+check("fit and validation indices are disjoint and cover the train split",
+      not set(fit_idx) & set(val_idx) and len(fit_idx) + len(val_idx) == len(y_tr),
+      f"{len(fit_idx)} fit / {len(val_idx)} validation / {len(y_te)} held-out")
+rows = {tuple(r) for r in X_tr}
+check("no held-out point appears in the train split", not any(tuple(r) in rows for r in X_te))
+readers = sorted(p.name for p in q2_files
+                 if re.search(r"\b[Xy]_test\b|\b[Xy]_te\b", p.read_text()))
+check("only datasets.py / evaluate_heldout.py name the held-out arrays",
+      set(readers) <= {"datasets.py", "evaluate_heldout.py"}, str(readers))
+
+
+def keys(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from keys(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from keys(v)
+
+
+leaks = []
+for f in run_l.iterdir():
+    if f.suffix == ".json" and f.name != "run_meta.json":
+        leaks += [k for k in keys(json.loads(f.read_text())) if re.search("held|test", k, re.I)]
+    if f.suffix == ".csv":
+        leaks += [k for k in f.read_text().splitlines()[0].split(",") if re.search("held|test", k, re.I)]
+check("run artifacts contain no held-out field", not leaks, str(leaks))
+
+code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L_again")
+same = all((run_l / f).read_bytes() == (rd / f).read_bytes()
+           for f in ("fitness_history.csv", "evaluations.jsonl", "selection.json",
+                     "champion.pkl", "champion_theta.npy"))
+check("same seed, same command: identical history, evaluations, selection and champion", same)
+code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L")
+check("an existing run directory is never overwritten (exit 2)", code == 2)
+
+print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
+sys.exit(0 if all(results) else 1)
