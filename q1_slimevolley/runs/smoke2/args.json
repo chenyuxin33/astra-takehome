@@ -1,0 +1,14 @@
+{
+ "generations": 100000,
+ "budget": 3000000,
+ "workers": 9,
+ "config": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/neat_config.ini",
+ "run_id": "smoke2",
+ "seed": 0,
+ "episodes": 2,
+ "w_returns": 0.05,
+ "w_survival": 0.0,
+ "select_top": 5,
+ "select_episodes": 10,
+ "select_reserve": 600000
+}

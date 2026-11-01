@@ -18,11 +18,16 @@ def action_from_outputs(outputs) -> list[int]:
     return [1 if o > THRESHOLD else 0 for o in outputs]
 
 
-def play_episode(net, env) -> float:
-    """Play one episode against the built-in opponent and return total reward.
+def run_episode(net, env) -> dict:
+    """Play one episode; return the score plus what happened along the way.
 
     Seeding is the caller's job (`env.seed(s)` before calling); this function
     only makes sure nothing carries over from a previous episode.
+
+    Returns:
+        score    total reward (points won minus points lost), in [-5, 5]
+        steps    episode length; 3000 means it ran to the time limit
+        returns  times the ball crossed from our half into the opponent's
     """
     # env.reset() does not reset the built-in opponent's recurrent state, so
     # without this an episode's outcome depends on the episode before it.
@@ -31,8 +36,19 @@ def play_episode(net, env) -> float:
         net.reset()
 
     obs = env.reset()
-    total, done = 0.0, False
+    score, steps, returns, done = 0.0, 0, 0, False
+    ball_x = env.game.ball.x
     while not done:
         obs, reward, done, _ = env.step(action_from_outputs(net.activate(obs)))
-        total += reward
-    return total
+        score += reward
+        steps += 1
+        # A point resets the ball to x=0, which would look like a crossing.
+        if reward == 0 and ball_x > 0 >= env.game.ball.x:
+            returns += 1
+        ball_x = env.game.ball.x
+    return {"score": score, "steps": steps, "returns": returns}
+
+
+def play_episode(net, env) -> float:
+    """Play one episode against the built-in opponent and return total reward."""
+    return run_episode(net, env)["score"]

@@ -28,6 +28,7 @@ import neat
 from PIL import Image, ImageDraw, ImageFont
 
 import slimevolley as sv
+from episode import action_from_outputs
 from evolve import make_net
 
 HERE = Path(__file__).parent
@@ -51,9 +52,9 @@ except TypeError:            # Pillow < 10.1 has no size argument
 
 
 def action_from(net, obs) -> list[int]:
-    """Network outputs -> a MultiBinary(3) action. Edit to match your own."""
-    out = net.activate(obs)
-    return [1 if o > 0.5 else 0 for o in out]
+    """Network outputs -> a MultiBinary(3) action, via the same function the
+    training episodes use, so the replay cannot drift from what was trained."""
+    return action_from_outputs(net.activate(obs))
 
 
 def _px(wx: float, wy: float) -> tuple[float, float]:
@@ -125,7 +126,8 @@ def record(net, out: str, seed: int = 0, max_steps: int = 1400,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--winner", default=str(HERE / "runs" / "run" / "champion.pkl"))
-    ap.add_argument("--config", default=str(HERE / "neat_config.ini"))
+    ap.add_argument("--config", default=None,
+                    help="default: the neat_config.ini saved beside --winner")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-steps", type=int, default=1400)
     ap.add_argument("--every", type=int, default=3, help="keep 1 frame in N")
@@ -133,9 +135,13 @@ def main() -> int:
     ap.add_argument("--out", default="champion.gif")
     args = ap.parse_args()
 
+    config_path = args.config
+    if config_path is None:
+        local = Path(args.winner).parent / "neat_config.ini"
+        config_path = local if local.exists() else HERE / "neat_config.ini"
     config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction,
                          neat.DefaultSpeciesSet, neat.DefaultStagnation,
-                         args.config)
+                         str(config_path))
     with open(args.winner, "rb") as fh:
         blob = pickle.load(fh)
     genome = blob["genome"] if isinstance(blob, dict) else blob
