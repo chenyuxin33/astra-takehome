@@ -11,7 +11,8 @@
 # Runs go 9 at a time; a failed run does not stop the others, and the script
 # exits non-zero if any run failed.
 set -u
-cd "$(dirname "$0")"
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"   # before cd: $0 may be relative
+cd "$(dirname "$SELF")"
 PY=../.venv/bin/python
 
 mode="${1:-}"
@@ -69,8 +70,8 @@ done
 
 # Each job is one line of arguments; xargs -L 1 passes them to __one above.
 # (xargs -I would cap a line at 255 bytes on macOS and run nothing.)
-status="runs/${mode}_pilot_status.txt"
-printf '%s\n' "${jobs[@]}" | xargs -P 9 -L 1 bash "$0" __one > "$status"
+status="runs/${mode}_pilot_status_$(date +%Y%m%d_%H%M%S).txt"   # one per attempt
+printf '%s\n' "${jobs[@]}" | xargs -P 9 -L 1 bash "$SELF" __one > "$status"
 xargs_code=$?
 
 # Do not trust the failure list alone: every expected run must have left
