@@ -4,7 +4,8 @@
 
 Exits non-zero if any check fails. Runs are small (budgets of a few thousand
 steps) and go to a temporary directory; nothing is written under runs/.
-Each block names the plan issue it covers.
+Each block names the plan issue it covers. One check briefly creates a
+directory inside the repo (so `git status` can see it) and removes it.
 """
 
 from __future__ import annotations
@@ -484,6 +485,93 @@ same = all((run_l / f).read_bytes() == (rd / f).read_bytes()
 check("same seed, same command: identical history, evaluations, selection and champion", same)
 code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L")
 check("an existing run directory is never overwritten (exit 2)", code == 2)
+
+# --------------------------------------------------------------------------
+section("Gate B amendment — ranking rules, exact spend, pre-run metadata")
+expected, seen = [], set()
+for s_ in sorted(evo.snapshots, key=lambda s_: (-s_.fitness, s_.generation, s_.genome_id)):
+    if (s_.genotype_hash, s_.theta_hash) not in seen:
+        seen.add((s_.genotype_hash, s_.theta_hash))
+        expected.append(s_)
+check("hall of fame == top 10 distinct phenotypes by (fitness desc, generation, id), recomputed",
+      [id(x) for x in evo.hall] == [id(x) for x in expected[:10]],
+      f"from {len(evo.snapshots)} snapshots")
+
+code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--lam", "0.004",
+               "--run-id", "lam")
+ev = lines(rd)
+check("NEAT fitness is exactly fit accuracy - lam * conns (no loss tie-break), every evaluation",
+      code == 0 and all(l["fitness"] == l["fit_acc_post"] - l["penalty"]
+                        and l["penalty"] == 0.004 * l["conns"] for l in ev),
+      f"{len(ev)} evaluations, lam 0.004")
+with (rd / "fitness_history.csv").open() as fh:
+    hist = list(csv.DictReader(fh))
+best_by_gen = defaultdict(lambda: float("-inf"))
+for l in ev:
+    best_by_gen[l["generation"]] = max(best_by_gen[l["generation"]], l["fitness"])
+check("history best_fitness == max logged fitness in each generation",
+      all(float(h["best_fitness"]) == best_by_gen[int(h["generation"])] for h in hist))
+quota = json.loads((rd / "args.json").read_text())["quota"]
+by_gen = defaultdict(list)
+for l in ev:
+    by_gen[l["generation"]].append(l)
+rule_ok = all({l["genome_id"] for l in g if l["refined"]} ==
+              {l["genome_id"] for l in sorted(g, key=lambda l: (-l["fit_acc_pre"], l["fit_loss_pre"],
+                                                                 l["genome_id"]))[:quota]}
+              for g in by_gen.values())
+check("refined genomes == top quota by (unrefined acc desc, unrefined loss, id), every generation",
+      rule_ok and all(sum(l["refined"] for l in g) == quota for g in by_gen.values()),
+      f"quota {quota}, {len(by_gen)} generations")
+with (rd / "hall_of_fame.csv").open() as fh:
+    hall_rows = list(csv.DictReader(fh))
+pick = max(hall_rows, key=lambda r: (float(r["val_acc"]), -int(r["conns"]),
+                                     -int(r["generation"]), -int(r["genome_id"])))
+sel = json.loads((rd / "selection.json").read_text())
+check("champion == hall row with max (val acc, -conns, -generation, -id), recomputed from csv",
+      (int(pick["generation"]), int(pick["genome_id"])) ==
+      (sel["champion"]["generation"], sel["champion"]["genome_id"]))
+
+b = json.loads((run_l / "budget.json").read_text())
+planned = json.loads((run_l / "args.json").read_text())["steps_planned"]
+check("successful run: spent == planned == per-generation sum == per-evaluation sum",
+      b["spent"] == planned == b["planned"] == sum(b["per_generation"]) == b["logged_steps"]
+      == sum(l["steps"] for l in ev_l), f"{b['spent']:,} steps")
+
+real_evaluate = M.Evolution.evaluate
+
+
+def drops_one(self, genomes, config):
+    return real_evaluate(self, list(genomes)[:-1], config)
+
+
+with patched(M.Evolution, "evaluate", drops_one):
+    code, rd = run("--dataset", "xor", "--steps", "10", "--budget", "3000", "--seed", "1",
+                   "--inherit", "baldwin", "--refine-fraction", "1.0", "--run-id", "short_pop")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+check("regression: fewer genomes than the quota reach evaluation -> exit 8, no champion",
+      code == 8 and not (rd / "champion.pkl").exists(), fail.get("reason", f"exit {code}"))
+
+real_run = neat.Population.run
+with patched(neat.Population, "run", lambda self, f, n=None: real_run(self, f, n - 1)):
+    code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "stopped")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+check("a run that stops a generation early (spent < planned) -> exit 8, no champion",
+      code == 8 and not (rd / "champion.pkl").exists(), fail.get("reason", f"exit {code}"))
+
+inside = HERE / f"_q2chk_meta_{TMP.name}"        # inside the repo, so git status sees it
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        code = M.main([*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--quiet",
+                       "--runs-dir", str(inside), "--run-id", "m"])
+    dirty = json.loads((inside / "m" / "run_meta.json").read_text())["git_dirty"]
+    after = M.run_meta()["git_dirty"]          # the old order: called once files exist
+    check("run_meta.json records the pre-run tree: no entry for the run's own directory",
+          code == 0 and not any(inside.name in d for d in dirty)
+          and any(inside.name in d for d in after),
+          f"{len(dirty)} dirty entries recorded; called after the run it would list "
+          f"{[d for d in after if inside.name in d]}")
+finally:
+    shutil.rmtree(inside, ignore_errors=True)
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)

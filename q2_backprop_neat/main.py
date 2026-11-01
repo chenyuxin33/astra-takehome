@@ -11,10 +11,17 @@ are DERIVED from your allocation so every run costs the same total compute:
     --refine-fraction  what share of the population you refine (1.0 = all)
 
 Each generation: every genome is scored unrefined on the fit set (a forward
-pass, no gradient steps); the top round(pop * fraction) by that score are
-refined for --steps full-batch Adam updates (refine.py), each charged to the
-budget. Fitness = fit-set accuracy of the parameters actually used minus
---lam * enabled connections.
+pass, no gradient steps); exactly quota = round(pop_size * fraction) genomes
+are refined for --steps full-batch Adam updates (refine.py), each charged to
+the budget. A successful run spends exactly quota * steps * generations.
+
+Ranking rules (fixed; test_q2.py checks each one):
+    refinement choice  unrefined fit accuracy desc, unrefined fit loss asc, id asc
+    NEAT fitness       fit accuracy of the parameters used - lam * enabled conns
+                       (no loss tie-break: NEAT sees exactly this scalar)
+    hall of fame       fitness desc, generation asc, genome id asc; one entry
+                       per distinct (genotype, theta)
+    champion           validation accuracy desc, conns asc, generation asc, id asc
 
 --inherit says what happens to refined weights:
     lamarck   written back into the genome, so offspring inherit them
@@ -37,7 +44,8 @@ or, if anything fails, failure.json and no champion files.
 
 Exit codes: 0 ok, 2 refused to start, 3 budget, 4 connection cap violated,
 5 no valid champion, 6 inheritance invariant violated, 7 non-finite
-parameters, 1 unexpected error (failure.json is written, then it re-raises).
+parameters, 8 planned allocation not met, 1 unexpected error (failure.json is
+written, then it re-raises).
 """
 
 from __future__ import annotations
@@ -142,6 +150,7 @@ class Evolution:
         self.hall: list[EvalSnapshot] = []
         self.snapshots: list[EvalSnapshot] = []
         self.eligible_steps = 0
+        self.logged_steps = 0
 
     def evaluate(self, genomes, config) -> None:
         gc = config.genome_config
@@ -159,8 +168,11 @@ class Evolution:
                              loss_pre=loss(net, theta_pre, self.X, self.y)))
 
         # who gets refined: best unrefined fit-set accuracy, then loss, then id
+        if self.steps and len(rows) < self.quota:
+            raise RunFailure(8, f"generation {self.generation}: {len(rows)} genomes reached "
+                                f"evaluation, fewer than the refinement quota {self.quota}")
         ranked = sorted(rows, key=lambda r: (-r["acc_pre"], r["loss_pre"], r["gid"]))
-        chosen = {r["gid"] for r in ranked[:min(self.quota, len(rows))]} if self.steps else set()
+        chosen = {r["gid"] for r in ranked[:self.quota]} if self.steps else set()
 
         gen_steps, projected = 0, 0
         for r in rows:
@@ -199,6 +211,7 @@ class Evolution:
                 nodes=complexity(genome)[0], genotype_hash=r["hash_pre"],
                 theta_hash=theta_hash(theta_used))
             self._keep(snap)
+            self.logged_steps += steps
             if self.log_fh is not None:
                 self.log_fh.write(json.dumps({
                     "generation": self.generation, "genome_id": r["gid"],
@@ -322,12 +335,13 @@ def main(argv=None) -> int:
               f"= {planned:,} > budget {args.budget:,}", file=sys.stderr)
         return 2
 
+    meta = run_meta()            # repository state before this run writes anything
     run_dir.mkdir(parents=True)
     shutil.copy(args.config, run_dir / "neat_config.ini")
     (run_dir / "args.json").write_text(json.dumps(
         {**vars(args), "pop_size": pop_size, "quota": quota,
          "generations_planned": generations, "steps_planned": planned}, indent=2))
-    (run_dir / "run_meta.json").write_text(json.dumps(run_meta(), indent=2))
+    (run_dir / "run_meta.json").write_text(json.dumps(meta, indent=2))
     (run_dir / "split.json").write_text(json.dumps(split_info(args.dataset)))
 
     X_fit, y_fit, X_val, y_val = fit_val(args.dataset)
@@ -341,6 +355,7 @@ def main(argv=None) -> int:
                         quota=quota, budget=budget, lam=args.lam, lr=args.lr,
                         max_conns=args.max_conns, hall_size=args.hall_size,
                         log_fh=log_fh)
+        evo.planned = planned
         try:
             pop = neat.Population(config, seed=args.seed)
             if not args.quiet:
@@ -350,6 +365,10 @@ def main(argv=None) -> int:
                                                      args.max_conns)
             if evo.eligible_steps != budget.spent:
                 raise RunFailure(4, f"eligible steps {evo.eligible_steps} != spent {budget.spent}")
+            per_gen = sum(h["steps"] for h in evo.history)
+            if not budget.spent == planned == per_gen == evo.logged_steps:
+                raise RunFailure(8, f"spent {budget.spent:,}, planned {planned:,}, per-generation "
+                                    f"{per_gen:,}, logged {evo.logged_steps:,} — not all equal")
         except RunFailure as e:
             _write_progress(run_dir, evo, budget, args)
             _write_failure(run_dir, e.code, str(e))
@@ -399,7 +418,8 @@ def _write_progress(run_dir, evo, budget, args) -> None:
             w.writerows(evo.history)
     (run_dir / "budget.json").write_text(json.dumps({
         "summary": budget.summary(), "spent": budget.spent, "limit": budget.limit,
-        "refinements": budget.refinements, "eligible_steps": evo.eligible_steps,
+        "refinements": budget.refinements, "planned": getattr(evo, "planned", None),
+        "eligible_steps": evo.eligible_steps, "logged_steps": evo.logged_steps,
         "per_generation": [h["steps"] for h in evo.history],
         "cap_repairs": CappedGenome.repairs if args.max_conns is not None else None,
     }, indent=2))
