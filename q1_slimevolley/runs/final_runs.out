@@ -1,0 +1,33 @@
+== final_s3 exit 0
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/runs/final_s3/
+  generations completed: 426
+  steps used:            94,453,819 (busiest worker 10,691,774 / 11,111,111)
+  champion: genome 21729 from gen 362, train fitness 2.96, selection score -0.07 over 40 games
+  (stopped before the requested generation count)
+validation: 200 episodes  mean -0.205  sd 1.058
+  95% CI (t)         [-0.352, -0.058]
+  95% CI (bootstrap) [-0.350, -0.055]
+  W/D/L 42/91/67  mean steps 3000  timeouts 200  returns/episode 20.0
+  -> runs/final_s3/eval_validation.json
+== final_s4 exit 0
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/runs/final_s4/
+  generations completed: 312
+  steps used:            95,218,860 (busiest worker 10,670,708 / 11,111,111)
+  champion: genome 16438 from gen 282, train fitness 2.95, selection score +0.12 over 40 games
+  (stopped before the requested generation count)
+validation: 200 episodes  mean +0.015  sd 1.087
+  95% CI (t)         [-0.137, +0.167]
+  95% CI (bootstrap) [-0.140, +0.165]
+  W/D/L 56/101/43  mean steps 2999  timeouts 199  returns/episode 21.9
+  -> runs/final_s4/eval_validation.json
+== final_s5 exit 0
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/runs/final_s5/
+  generations completed: 509
+  steps used:            95,013,256 (busiest worker 10,690,881 / 11,111,111)
+  champion: genome 24972 from gen 424, train fitness 3.56, selection score -0.10 over 40 games
+  (stopped before the requested generation count)
+validation: 200 episodes  mean +0.045  sd 0.931
+  95% CI (t)         [-0.085, +0.175]
+  95% CI (bootstrap) [-0.080, +0.175]
+  W/D/L 44/118/38  mean steps 3000  timeouts 200  returns/episode 22.8
+  -> runs/final_s5/eval_validation.json

@@ -1,0 +1,24 @@
+{
+ "generations": 100000,
+ "budget": 100000000,
+ "workers": 9,
+ "config": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/neat_config.ini",
+ "run_id": "final_s5",
+ "seed": 5,
+ "episodes": 4,
+ "w_returns": 0.1,
+ "w_survival": 0.0,
+ "w_track": 0.2,
+ "w_stall": 0.2,
+ "select_top": 20,
+ "select_episodes": 40,
+ "headroom_factor": 2.0,
+ "budget_plan": {
+  "per_process_cap": 11111111,
+  "headroom": 704000,
+  "worker_stop_at": 10407111,
+  "total_stop_at": 93664000,
+  "selection_steps_max": 2400000,
+  "generation_steps_max": 768000
+ }
+}
