@@ -1,6 +1,6 @@
 """Plotting helpers: decision boundaries and fitness curves.
 
-    python viz.py --dataset spiral --champion runs/spiral/champion.pkl
+    python viz.py --run runs/spiral
 
 or from your own code:
 
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import pickle
 import sys
 from pathlib import Path
 
@@ -75,37 +74,30 @@ def plot_fitness(history_csv: str, out: str = "fitness.png") -> str:
 
 
 def main() -> int:
-    from datasets import DATASETS, get_dataset
+    from champion_io import load_champion, run_config
     from network import GenomeNetwork, complexity
-    import neat
+    from splits import fit_val
 
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--dataset", choices=DATASETS, default="spiral")
-    ap.add_argument("--champion", default=None)
-    ap.add_argument("--config", default=str(HERE / "neat_config.ini"))
+    ap.add_argument("--run", required=True, help="a run directory, e.g. runs/spiral")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    champion = args.champion or f"runs/{args.dataset}/champion.pkl"
-    out = args.out or f"boundary_{args.dataset}.png"
-
-    config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction,
-                         neat.DefaultSpeciesSet, neat.DefaultStagnation,
-                         args.config)
-    with open(champion, "rb") as fh:
-        genome = pickle.load(fh)
-    net = GenomeNetwork(genome, config)
-
-    X_train, y_train, X_test, y_test = get_dataset(args.dataset)
+    # Loads through champion_io so the plotted network is the refined
+    # phenotype the run selected, with every hash checked. Validation points
+    # only: held-out data is read by evaluate_heldout.py alone.
+    genome, _, sel = load_champion(args.run)
+    net = GenomeNetwork(genome, run_config(args.run))
+    _, _, X_val, y_val = fit_val(sel["dataset"])
     nodes, conns = complexity(genome)
-    title = (f"{args.dataset} — held-out {net.accuracy(X_test, y_test):.3f}, "
-             f"{nodes} nodes / {conns} conns")
-    path = plot_boundary(net.predict, X_test, y_test, title=title, out=out)
-    print(f"wrote {path}")
+    out = args.out or str(Path(args.run) / "boundary_val.png")
+    title = (f"{sel['dataset']} ({sel['strategy']}) — validation "
+             f"{sel['champion']['val_acc']:.3f}, {nodes} nodes / {conns} conns")
+    print(f"wrote {plot_boundary(net.predict, X_val, y_val, title=title, out=out)}")
 
-    hist = Path(champion).parent / "fitness_history.csv"
+    hist = Path(args.run) / "fitness_history.csv"
     if hist.exists():
-        print(f"wrote {plot_fitness(str(hist), out.replace('boundary', 'fitness'))}")
+        print(f"wrote {plot_fitness(str(hist), out.replace('boundary_val', 'fitness'))}")
     return 0
 
 
