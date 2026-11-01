@@ -12,6 +12,11 @@ from __future__ import annotations
 # follows the env: [forward (toward the net), backward, jump].
 THRESHOLD = 0.5
 
+# Possession clock for the anti-stalling penalty: steps the ball may stay on
+# our half before each further step counts as stalling. Honest rally players
+# peak around 300 steps; a juggler holds for thousands.
+HOLD_LIMIT = 240
+
 
 def action_from_outputs(outputs) -> list[int]:
     """Network outputs -> the env's MultiBinary(3) action."""
@@ -30,6 +35,7 @@ def run_episode(net, env) -> dict:
         returns  times the ball crossed from our half into the opponent's
         dist     mean horizontal |agent - ball| (world units) over the steps
                  the ball is on our half; 24 if it never was
+        stall    steps the ball spent on our half beyond HOLD_LIMIT in a row
     """
     # env.reset() does not reset the built-in opponent's recurrent state, so
     # without this an episode's outcome depends on the episode before it.
@@ -40,6 +46,7 @@ def run_episode(net, env) -> dict:
     obs = env.reset()
     score, steps, returns, done = 0.0, 0, 0, False
     dist_sum, dist_n = 0.0, 0
+    hold = stall = 0
     game = env.game
     ball_x = game.ball.x
     while not done:
@@ -50,11 +57,15 @@ def run_episode(net, env) -> dict:
         if reward == 0 and ball_x > 0 >= game.ball.x:
             returns += 1
         ball_x = game.ball.x
-        if ball_x > 0:
+        if ball_x > 0 and reward == 0:
             dist_sum += abs(game.agent_right.x - ball_x)
             dist_n += 1
+            hold += 1
+            stall += hold > HOLD_LIMIT
+        else:
+            hold = 0
     return {"score": score, "steps": steps, "returns": returns,
-            "dist": dist_sum / dist_n if dist_n else 24.0}
+            "dist": dist_sum / dist_n if dist_n else 24.0, "stall": stall}
 
 
 def play_episode(net, env) -> float:
