@@ -15,6 +15,14 @@ cd "$(dirname "$0")"
 PY=../.venv/bin/python
 
 mode="${1:-}"
+if [ "$mode" = "__one" ]; then           # one job, called by xargs below
+  shift
+  id="${*##*--run-id }"
+  "$PY" main.py "$@" --quiet > "runs/$id.log" 2>&1
+  code=$?
+  [ "$code" -eq 0 ] || echo "FAILED $id (exit $code)"
+  exit 0
+fi
 jobs=()
 case "$mode" in
   lr)
@@ -59,9 +67,23 @@ for j in "${jobs[@]}"; do               # never overwrite a run or its log
   fi
 done
 
-printf '%s\n' "${jobs[@]}" | xargs -P 9 -I{} sh -c \
-  'id=$(echo "{}" | sed "s/.*--run-id //"); '"$PY"' main.py {} --quiet > runs/$id.log 2>&1 || echo "FAILED $id (exit $?)"' \
-  | tee "runs/pilot_${mode}_failures.txt"
-failed=$(wc -l < "runs/pilot_${mode}_failures.txt")
-echo "${#jobs[@]} runs, $failed failed"
-[ "$failed" -eq 0 ]
+# Each job is one line of arguments; xargs -L 1 passes them to __one above.
+# (xargs -I would cap a line at 255 bytes on macOS and run nothing.)
+status="runs/${mode}_pilot_status.txt"
+printf '%s\n' "${jobs[@]}" | xargs -P 9 -L 1 bash "$0" __one > "$status"
+xargs_code=$?
+
+# Do not trust the failure list alone: every expected run must have left
+# either selection.json (success) or failure.json, and its log.
+missing=0
+for j in "${jobs[@]}"; do
+  id="${j##*--run-id }"
+  if ! { [ -f "runs/$id/selection.json" ] || [ -f "runs/$id/failure.json" ]; } \
+     || [ ! -f "runs/$id.log" ]; then
+    echo "NO RESULT $id" >> "$status"; missing=$((missing + 1))
+  fi
+done
+failed=$(grep -c '^FAILED' "$status")
+cat "$status"
+echo "${#jobs[@]} runs: $failed failed, $missing without a result, xargs exit $xargs_code"
+[ "$failed" -eq 0 ] && [ "$missing" -eq 0 ] && [ "$xargs_code" -eq 0 ]
