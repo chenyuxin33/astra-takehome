@@ -15,7 +15,10 @@ Writes to runs/<run-id>/:
                           scores, winner, champion sha256; on failure also
                           hall_candidates.pkl, and the process exits non-zero
     neat_config.ini       copy of the config this run used
-    args.json             the command-line arguments
+    args.json             the command-line arguments and budget plan
+    run_meta.json         git commit + dirty files, command, python,
+                          platform, installed package versions
+    train_seeds.json      the seeds every generation actually played
     budget_log.jsonl      step accounting (see budget.py)
 
 Fitness, per genome, is the mean over `--episodes` games of
@@ -44,11 +47,14 @@ import json
 import multiprocessing as mp
 import os
 import pickle
+import platform
+import subprocess
 import shutil
 import statistics
 import sys
 import traceback
 from collections import defaultdict
+from importlib import metadata
 from pathlib import Path
 
 import neat
@@ -68,6 +74,22 @@ _W: dict = {}
 SEEDS_PER_RUN = 10_000_000
 SELECTION_BASE = 400_000_000
 MAX_EPISODE_STEPS = 3000   # SlimeVolleyEnv.t_limit
+
+
+def run_meta() -> dict:
+    """What is needed to reproduce this run: code version and environment."""
+    def git(*a):
+        r = subprocess.run(["git", *a], cwd=HERE, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else None
+    return {
+        "command": [sys.executable, *sys.argv],
+        "git_commit": git("rev-parse", "HEAD"),
+        "git_dirty": (git("status", "--porcelain") or "").splitlines(),
+        "python": sys.version, "platform": platform.platform(),
+        "cpu_count": os.cpu_count(),
+        "packages": sorted(f"{d.metadata['Name']}=={d.version}"
+                           for d in metadata.distributions()),
+    }
 
 
 def process_steps(log_path) -> dict[int, int]:
@@ -241,6 +263,7 @@ def main() -> int:
     if budget_log.exists():
         raise SystemExit(f"{budget_log} exists — pick a new --run-id")
     shutil.copy(args.config, run_dir / "neat_config.ini")
+    (run_dir / "run_meta.json").write_text(json.dumps(run_meta(), indent=1))
     budget_plan = {"per_process_cap": per_process_cap, "headroom": headroom,
                    "worker_stop_at": per_process_cap - headroom,
                    "total_stop_at": args.budget - headroom * args.workers,
@@ -267,9 +290,11 @@ def main() -> int:
     )
     seed_base = args.seed * SEEDS_PER_RUN
     gen = [0]
+    train_seeds: list[list[int]] = []  # per generation, including a cut-off one
 
     def evaluate(genomes, cfg):
         seeds = [seed_base + gen[0] * args.episodes + i for i in range(args.episodes)]
+        train_seeds.append(seeds)
         gen[0] += 1
         tasks = [(pickle.dumps(g), seeds, args.w_returns, args.w_survival,
                   args.w_track, args.w_stall) for _, g in genomes]
@@ -298,6 +323,8 @@ def main() -> int:
                          "score_of_best", "best_score", "mean_score", "mean_steps",
                          "mean_returns", "mean_dist", "mean_stall"])
         writer.writerows(recorder.history)
+
+    (run_dir / "train_seeds.json").write_text(json.dumps(train_seeds))
 
     # Champion selection. A generation's best is the max over a noisy
     # population, so its fitness is biased upward; re-score the top
