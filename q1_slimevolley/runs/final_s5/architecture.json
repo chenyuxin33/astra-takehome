@@ -1,0 +1,48 @@
+{
+ "nodes_total": 18,
+ "inputs": 12,
+ "outputs": 3,
+ "hidden": 3,
+ "connections_total": 14,
+ "connections_enabled": 10,
+ "live_hidden": 1,
+ "live_connections": 8,
+ "inputs_used": [
+  "x",
+  "vy",
+  "ball_x",
+  "ball_vx",
+  "opp_x",
+  "opp_vy"
+ ],
+ "activations_all": {
+  "tanh": 2,
+  "relu": 2,
+  "sigmoid": 2
+ },
+ "activations_live": {
+  "tanh": 2,
+  "relu": 2
+ },
+ "output_activations": {
+  "forward": "tanh",
+  "backward": "tanh",
+  "jump": "relu"
+ },
+ "edges": [
+  "ball_vx -> forward  w=-0.45",
+  "ball_vx -> h995  w=-9.91",
+  "ball_x -> forward  w=-8.24",
+  "h995 -> backward  w=-1.71",
+  "opp_vy -> jump  w=+1.48",
+  "opp_x -> forward  w=-0.82",
+  "vy -> h995  w=-2.35",
+  "x -> forward  w=+8.40"
+ ],
+ "biases": {
+  "forward": -0.117,
+  "backward": 0.952,
+  "jump": 0.731,
+  "h995": 0.308
+ }
+}
