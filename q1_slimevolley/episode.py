@@ -28,6 +28,8 @@ def run_episode(net, env) -> dict:
         score    total reward (points won minus points lost), in [-5, 5]
         steps    episode length; 3000 means it ran to the time limit
         returns  times the ball crossed from our half into the opponent's
+        dist     mean horizontal |agent - ball| (world units) over the steps
+                 the ball is on our half; 24 if it never was
     """
     # env.reset() does not reset the built-in opponent's recurrent state, so
     # without this an episode's outcome depends on the episode before it.
@@ -37,16 +39,22 @@ def run_episode(net, env) -> dict:
 
     obs = env.reset()
     score, steps, returns, done = 0.0, 0, 0, False
-    ball_x = env.game.ball.x
+    dist_sum, dist_n = 0.0, 0
+    game = env.game
+    ball_x = game.ball.x
     while not done:
         obs, reward, done, _ = env.step(action_from_outputs(net.activate(obs)))
         score += reward
         steps += 1
         # A point resets the ball to x=0, which would look like a crossing.
-        if reward == 0 and ball_x > 0 >= env.game.ball.x:
+        if reward == 0 and ball_x > 0 >= game.ball.x:
             returns += 1
-        ball_x = env.game.ball.x
-    return {"score": score, "steps": steps, "returns": returns}
+        ball_x = game.ball.x
+        if ball_x > 0:
+            dist_sum += abs(game.agent_right.x - ball_x)
+            dist_n += 1
+    return {"score": score, "steps": steps, "returns": returns,
+            "dist": dist_sum / dist_n if dist_n else 24.0}
 
 
 def play_episode(net, env) -> float:

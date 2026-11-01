@@ -1,0 +1,948 @@
+
+ ****** Running generation 0 ****** 
+
+Population's average fitness: -4.48121 stdev: 0.05562
+Best fitness: -4.08175 - size: (3, 36) - species 1 - id 20
+  [budget] 131,809 / 13,500,000 steps
+Average adjusted fitness: 0.032
+Mean genetic distance 1.066, standard deviation 0.229
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.515 sec
+
+ ****** Running generation 1 ****** 
+
+Population's average fitness: -4.08828 stdev: 0.10100
+Best fitness: -3.70650 - size: (3, 35) - species 1 - id 76
+  [budget] 297,210 / 13,500,000 steps
+Average adjusted fitness: 0.087
+Mean genetic distance 1.175, standard deviation 0.234
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.433 sec (0.474 average)
+
+ ****** Running generation 2 ****** 
+
+Population's average fitness: -4.46761 stdev: 0.04637
+Best fitness: -4.18575 - size: (3, 34) - species 1 - id 129
+  [budget] 432,501 / 13,500,000 steps
+Average adjusted fitness: 0.046
+Mean genetic distance 1.311, standard deviation 0.258
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.371 sec (0.439 average)
+
+ ****** Running generation 3 ****** 
+
+Population's average fitness: -4.29326 stdev: 0.24618
+Best fitness: -3.57125 - size: (3, 33) - species 1 - id 249
+  [budget] 586,427 / 13,500,000 steps
+Average adjusted fitness: 0.175
+Mean genetic distance 1.310, standard deviation 0.246
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.418 sec (0.434 average)
+
+ ****** Running generation 4 ****** 
+
+Population's average fitness: -4.34820 stdev: 0.07226
+Best fitness: -4.03850 - size: (3, 30) - species 1 - id 291
+  [budget] 750,289 / 13,500,000 steps
+Average adjusted fitness: 0.081
+Mean genetic distance 1.441, standard deviation 0.281
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.432 sec (0.434 average)
+
+ ****** Running generation 5 ****** 
+
+Population's average fitness: -4.39814 stdev: 0.07915
+Best fitness: -4.13700 - size: (4, 33) - species 1 - id 326
+  [budget] 899,366 / 13,500,000 steps
+Average adjusted fitness: 0.088
+Mean genetic distance 1.320, standard deviation 0.326
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.391 sec (0.427 average)
+
+ ****** Running generation 6 ****** 
+
+Population's average fitness: -3.80306 stdev: 0.21646
+Best fitness: -2.92475 - size: (3, 26) - species 1 - id 411
+  [budget] 1,089,782 / 13,500,000 steps
+Average adjusted fitness: 0.275
+Mean genetic distance 1.523, standard deviation 0.326
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.495 sec (0.436 average)
+
+ ****** Running generation 7 ****** 
+
+Population's average fitness: -4.27965 stdev: 0.16119
+Best fitness: -3.74950 - size: (3, 23) - species 1 - id 453
+  [budget] 1,255,192 / 13,500,000 steps
+Average adjusted fitness: 0.177
+Mean genetic distance 1.441, standard deviation 0.299
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.420 sec (0.434 average)
+
+ ****** Running generation 8 ****** 
+
+Population's average fitness: -4.25827 stdev: 0.19025
+Best fitness: -3.86375 - size: (3, 24) - species 1 - id 528
+  [budget] 1,398,076 / 13,500,000 steps
+Average adjusted fitness: 0.255
+Mean genetic distance 1.439, standard deviation 0.246
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.363 sec (0.426 average)
+
+ ****** Running generation 9 ****** 
+
+Population's average fitness: -4.36213 stdev: 0.10678
+Best fitness: -4.00400 - size: (3, 25) - species 1 - id 593
+  [budget] 1,553,371 / 13,500,000 steps
+Average adjusted fitness: 0.141
+Mean genetic distance 1.593, standard deviation 0.292
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.390 sec (0.423 average)
+
+ ****** Running generation 10 ****** 
+
+Population's average fitness: -4.34438 stdev: 0.14190
+Best fitness: -3.86150 - size: (3, 19) - species 1 - id 641
+  [budget] 1,706,210 / 13,500,000 steps
+Average adjusted fitness: 0.127
+Mean genetic distance 1.601, standard deviation 0.285
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.386 sec (0.410 average)
+
+ ****** Running generation 11 ****** 
+
+Population's average fitness: -4.16778 stdev: 0.09480
+Best fitness: -3.82550 - size: (3, 16) - species 1 - id 697
+  [budget] 1,855,259 / 13,500,000 steps
+Average adjusted fitness: 0.303
+Mean genetic distance 1.443, standard deviation 0.447
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.371 sec (0.404 average)
+
+ ****** Running generation 12 ****** 
+
+Population's average fitness: -4.17054 stdev: 0.08493
+Best fitness: -3.89525 - size: (3, 15) - species 1 - id 800
+  [budget] 1,996,602 / 13,500,000 steps
+Average adjusted fitness: 0.077
+Mean genetic distance 1.414, standard deviation 0.355
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.345 sec (0.401 average)
+
+ ****** Running generation 13 ****** 
+
+Population's average fitness: -3.87092 stdev: 0.04218
+Best fitness: -3.60500 - size: (3, 15) - species 1 - id 861
+  [budget] 2,156,646 / 13,500,000 steps
+Average adjusted fitness: 0.049
+Mean genetic distance 1.595, standard deviation 0.327
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.393 sec (0.399 average)
+
+ ****** Running generation 14 ****** 
+
+Population's average fitness: -4.00515 stdev: 0.12102
+Best fitness: -3.49700 - size: (4, 17) - species 1 - id 924
+  [budget] 2,337,328 / 13,500,000 steps
+Average adjusted fitness: 0.122
+Mean genetic distance 1.690, standard deviation 0.258
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.437 sec (0.399 average)
+
+ ****** Running generation 15 ****** 
+
+Population's average fitness: -4.35614 stdev: 0.09644
+Best fitness: -4.02125 - size: (4, 11) - species 1 - id 937
+  [budget] 2,495,155 / 13,500,000 steps
+Average adjusted fitness: 0.085
+Mean genetic distance 1.637, standard deviation 0.350
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.379 sec (0.398 average)
+
+ ****** Running generation 16 ****** 
+
+Population's average fitness: -3.81525 stdev: 0.08289
+Best fitness: -3.49975 - size: (3, 11) - species 1 - id 1042
+  [budget] 2,664,452 / 13,500,000 steps
+Average adjusted fitness: 0.070
+Mean genetic distance 1.749, standard deviation 0.429
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.406 sec (0.389 average)
+
+ ****** Running generation 17 ****** 
+
+Population's average fitness: -4.30175 stdev: 0.17522
+Best fitness: -3.81225 - size: (5, 13) - species 1 - id 1081
+  [budget] 2,819,204 / 13,500,000 steps
+Average adjusted fitness: 0.175
+Mean genetic distance 1.943, standard deviation 0.385
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.375 sec (0.385 average)
+
+ ****** Running generation 18 ****** 
+
+Population's average fitness: -4.11702 stdev: 0.06959
+Best fitness: -3.85575 - size: (5, 14) - species 1 - id 1146
+  [budget] 2,977,246 / 13,500,000 steps
+Average adjusted fitness: 0.051
+Mean genetic distance 1.853, standard deviation 0.378
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.381 sec (0.386 average)
+
+ ****** Running generation 19 ****** 
+
+Population's average fitness: -4.13466 stdev: 0.12461
+Best fitness: -3.75425 - size: (5, 13) - species 1 - id 1204
+  [budget] 3,131,774 / 13,500,000 steps
+Average adjusted fitness: 0.330
+Mean genetic distance 2.050, standard deviation 0.286
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.375 sec (0.385 average)
+
+ ****** Running generation 20 ****** 
+
+Population's average fitness: -4.16006 stdev: 0.07264
+Best fitness: -3.78450 - size: (5, 13) - species 1 - id 1204
+  [budget] 3,280,798 / 13,500,000 steps
+Average adjusted fitness: 0.078
+Mean genetic distance 2.153, standard deviation 0.314
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.357 sec (0.382 average)
+
+ ****** Running generation 21 ****** 
+
+Population's average fitness: -4.40365 stdev: 0.09651
+Best fitness: -4.16850 - size: (5, 14) - species 1 - id 1350
+  [budget] 3,423,464 / 13,500,000 steps
+Average adjusted fitness: 0.095
+Mean genetic distance 1.975, standard deviation 0.426
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.343 sec (0.379 average)
+
+ ****** Running generation 22 ****** 
+
+Population's average fitness: -4.39817 stdev: 0.08797
+Best fitness: -4.13225 - size: (5, 12) - species 1 - id 1392
+  [budget] 3,569,532 / 13,500,000 steps
+Average adjusted fitness: 0.068
+Mean genetic distance 2.015, standard deviation 0.333
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.352 sec (0.380 average)
+
+ ****** Running generation 23 ****** 
+
+Population's average fitness: -4.25613 stdev: 0.26008
+Best fitness: -3.60975 - size: (4, 10) - species 1 - id 1482
+  [budget] 3,715,962 / 13,500,000 steps
+Average adjusted fitness: 0.258
+Mean genetic distance 1.861, standard deviation 0.284
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.358 sec (0.376 average)
+
+ ****** Running generation 24 ****** 
+
+Population's average fitness: -4.32257 stdev: 0.09927
+Best fitness: -4.00950 - size: (5, 11) - species 1 - id 1502
+  [budget] 3,882,385 / 13,500,000 steps
+Average adjusted fitness: 0.068
+Mean genetic distance 1.885, standard deviation 0.207
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.404 sec (0.373 average)
+
+ ****** Running generation 25 ****** 
+
+Population's average fitness: -3.91650 stdev: 0.15686
+Best fitness: -3.54175 - size: (6, 13) - species 1 - id 1571
+  [budget] 4,042,760 / 13,500,000 steps
+Average adjusted fitness: 0.521
+Mean genetic distance 1.997, standard deviation 0.313
+Population of 64 members in 1 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.403 sec (0.375 average)
+
+ ****** Running generation 26 ****** 
+
+Population's average fitness: -4.42503 stdev: 0.05003
+Best fitness: -4.10450 - size: (6, 16) - species 1 - id 1674
+  [budget] 4,188,952 / 13,500,000 steps
+Average adjusted fitness: 0.035
+Mean genetic distance 2.277, standard deviation 0.301
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.364 sec (0.371 average)
+
+ ****** Running generation 27 ****** 
+
+Population's average fitness: -4.40279 stdev: 0.06849
+Best fitness: -4.07875 - size: (6, 17) - species 1 - id 1679
+  [budget] 4,338,839 / 13,500,000 steps
+Average adjusted fitness: 0.064
+Mean genetic distance 2.042, standard deviation 0.376
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.375 sec (0.371 average)
+
+ ****** Running generation 28 ****** 
+
+Population's average fitness: -4.44866 stdev: 0.03756
+Best fitness: -4.33300 - size: (4, 7) - species 1 - id 1753
+  [budget] 4,479,981 / 13,500,000 steps
+Average adjusted fitness: 0.047
+Mean genetic distance 1.880, standard deviation 0.272
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.348 sec (0.368 average)
+
+ ****** Running generation 29 ****** 
+
+Population's average fitness: -3.83202 stdev: 0.05880
+Best fitness: -3.50325 - size: (4, 7) - species 1 - id 1753
+  [budget] 4,649,984 / 13,500,000 steps
+Average adjusted fitness: 0.109
+Mean genetic distance 1.859, standard deviation 0.331
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.422 sec (0.373 average)
+
+ ****** Running generation 30 ****** 
+
+Population's average fitness: -4.42789 stdev: 0.04256
+Best fitness: -4.15425 - size: (4, 6) - species 2 - id 1883
+  [budget] 4,795,445 / 13,500,000 steps
+Average adjusted fitness: 0.054
+Mean genetic distance 1.945, standard deviation 0.355
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.361 sec (0.373 average)
+
+ ****** Running generation 31 ****** 
+
+Population's average fitness: -4.20520 stdev: 0.10658
+Best fitness: -3.85800 - size: (5, 15) - species 2 - id 1931
+  [budget] 4,992,914 / 13,500,000 steps
+Average adjusted fitness: 0.133
+Mean genetic distance 2.087, standard deviation 0.448
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.486 sec (0.387 average)
+
+ ****** Running generation 32 ****** 
+
+Population's average fitness: -4.06252 stdev: 0.04488
+Best fitness: -3.73925 - size: (6, 13) - species 2 - id 2027
+  [budget] 5,167,909 / 13,500,000 steps
+Average adjusted fitness: 0.028
+Mean genetic distance 1.996, standard deviation 0.519
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.437 sec (0.396 average)
+
+ ****** Running generation 33 ****** 
+
+Population's average fitness: -4.24154 stdev: 0.12324
+Best fitness: -3.96425 - size: (5, 13) - species 2 - id 2066
+  [budget] 5,348,075 / 13,500,000 steps
+Average adjusted fitness: 0.114
+Mean genetic distance 2.030, standard deviation 0.402
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.461 sec (0.406 average)
+
+ ****** Running generation 34 ****** 
+
+Population's average fitness: -4.04206 stdev: 0.09951
+Best fitness: -3.49550 - size: (6, 14) - species 2 - id 2150
+  [budget] 5,525,307 / 13,500,000 steps
+Average adjusted fitness: 0.085
+Mean genetic distance 2.157, standard deviation 0.283
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.453 sec (0.411 average)
+
+ ****** Running generation 35 ****** 
+
+Population's average fitness: -4.17273 stdev: 0.07277
+Best fitness: -3.87450 - size: (4, 8) - species 1 - id 2111
+  [budget] 5,672,087 / 13,500,000 steps
+Average adjusted fitness: 0.274
+Mean genetic distance 2.170, standard deviation 0.345
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.378 sec (0.409 average)
+
+ ****** Running generation 36 ****** 
+
+Population's average fitness: -4.14179 stdev: 0.39422
+Best fitness: -3.17500 - size: (6, 12) - species 1 - id 2275
+  [budget] 5,835,790 / 13,500,000 steps
+Average adjusted fitness: 0.249
+Mean genetic distance 2.074, standard deviation 0.350
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.419 sec (0.414 average)
+
+ ****** Running generation 37 ****** 
+
+Population's average fitness: -4.42850 stdev: 0.06292
+Best fitness: -4.07350 - size: (6, 13) - species 1 - id 2320
+  [budget] 5,980,095 / 13,500,000 steps
+Average adjusted fitness: 0.065
+Mean genetic distance 1.922, standard deviation 0.315
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.360 sec (0.412 average)
+
+ ****** Running generation 38 ****** 
+
+Population's average fitness: -4.30443 stdev: 0.10019
+Best fitness: -3.91525 - size: (6, 13) - species 1 - id 2387
+  [budget] 6,154,162 / 13,500,000 steps
+Average adjusted fitness: 0.113
+Mean genetic distance 1.634, standard deviation 0.229
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.442 sec (0.422 average)
+
+ ****** Running generation 39 ****** 
+
+Population's average fitness: -4.15337 stdev: 0.09536
+Best fitness: -3.83900 - size: (5, 10) - species 1 - id 2449
+  [budget] 6,300,898 / 13,500,000 steps
+Average adjusted fitness: 0.076
+Mean genetic distance 1.777, standard deviation 0.257
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.361 sec (0.416 average)
+
+ ****** Running generation 40 ****** 
+
+Population's average fitness: -4.35718 stdev: 0.05716
+Best fitness: -4.00850 - size: (7, 15) - species 1 - id 2482
+  [budget] 6,464,459 / 13,500,000 steps
+Average adjusted fitness: 0.084
+Mean genetic distance 1.863, standard deviation 0.429
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.413 sec (0.421 average)
+
+ ****** Running generation 41 ****** 
+
+Population's average fitness: -4.34961 stdev: 0.13544
+Best fitness: -3.58100 - size: (7, 15) - species 1 - id 2539
+  [budget] 6,621,958 / 13,500,000 steps
+Average adjusted fitness: 0.104
+Mean genetic distance 1.849, standard deviation 0.386
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.392 sec (0.412 average)
+
+ ****** Running generation 42 ****** 
+
+Population's average fitness: -4.16227 stdev: 0.05921
+Best fitness: -3.85325 - size: (7, 15) - species 1 - id 2615
+  [budget] 6,770,417 / 13,500,000 steps
+Average adjusted fitness: 0.053
+Mean genetic distance 1.814, standard deviation 0.445
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.368 sec (0.405 average)
+
+ ****** Running generation 43 ****** 
+
+Population's average fitness: -4.02566 stdev: 0.18493
+Best fitness: -3.38350 - size: (8, 15) - species 1 - id 2669
+  [budget] 6,946,849 / 13,500,000 steps
+Average adjusted fitness: 0.412
+Mean genetic distance 1.739, standard deviation 0.403
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.437 sec (0.402 average)
+
+ ****** Running generation 44 ****** 
+
+Population's average fitness: -4.18973 stdev: 0.18654
+Best fitness: -3.71850 - size: (6, 12) - species 2 - id 2716
+  [budget] 7,116,277 / 13,500,000 steps
+Average adjusted fitness: 0.283
+Mean genetic distance 1.710, standard deviation 0.396
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.423 sec (0.399 average)
+
+ ****** Running generation 45 ****** 
+
+Population's average fitness: -4.33612 stdev: 0.12815
+Best fitness: -4.12750 - size: (6, 10) - species 1 - id 2789
+  [budget] 7,262,231 / 13,500,000 steps
+Average adjusted fitness: 0.152
+Mean genetic distance 1.793, standard deviation 0.475
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.367 sec (0.398 average)
+
+ ****** Running generation 46 ****** 
+
+Population's average fitness: -4.14726 stdev: 0.06145
+Best fitness: -3.76275 - size: (6, 11) - species 2 - id 2819
+  [budget] 7,415,532 / 13,500,000 steps
+Average adjusted fitness: 0.097
+Mean genetic distance 1.876, standard deviation 0.460
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.385 sec (0.395 average)
+
+ ****** Running generation 47 ****** 
+
+Population's average fitness: -4.10277 stdev: 0.13911
+Best fitness: -3.64375 - size: (6, 10) - species 2 - id 2913
+  [budget] 7,564,224 / 13,500,000 steps
+Average adjusted fitness: 0.367
+Mean genetic distance 1.851, standard deviation 0.575
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.364 sec (0.395 average)
+
+ ****** Running generation 48 ****** 
+
+Population's average fitness: -4.41796 stdev: 0.13398
+Best fitness: -3.94900 - size: (9, 15) - species 1 - id 2892
+  [budget] 7,700,227 / 13,500,000 steps
+Average adjusted fitness: 0.095
+Mean genetic distance 1.909, standard deviation 0.620
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.336 sec (0.385 average)
+
+ ****** Running generation 49 ****** 
+
+Population's average fitness: -4.21157 stdev: 0.08043
+Best fitness: -3.88225 - size: (6, 10) - species 2 - id 3011
+  [budget] 7,838,064 / 13,500,000 steps
+Average adjusted fitness: 0.299
+Mean genetic distance 2.030, standard deviation 0.526
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.337 sec (0.382 average)
+
+ ****** Running generation 50 ****** 
+
+Population's average fitness: -3.97734 stdev: 0.19947
+Best fitness: -3.49725 - size: (5, 7) - species 2 - id 3110
+  [budget] 8,011,865 / 13,500,000 steps
+Average adjusted fitness: 0.148
+Mean genetic distance 2.043, standard deviation 0.634
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.414 sec (0.382 average)
+
+ ****** Running generation 51 ****** 
+
+Population's average fitness: -3.83789 stdev: 0.21324
+Best fitness: -3.29200 - size: (5, 7) - species 2 - id 3158
+  [budget] 8,172,364 / 13,500,000 steps
+Average adjusted fitness: 0.330
+Mean genetic distance 2.158, standard deviation 0.496
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.387 sec (0.382 average)
+
+ ****** Running generation 52 ****** 
+
+Population's average fitness: -4.37009 stdev: 0.09805
+Best fitness: -3.86700 - size: (5, 8) - species 2 - id 3212
+  [budget] 8,327,621 / 13,500,000 steps
+Average adjusted fitness: 0.080
+Mean genetic distance 2.229, standard deviation 0.567
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.374 sec (0.382 average)
+
+ ****** Running generation 53 ****** 
+
+Population's average fitness: -4.05331 stdev: 0.15850
+Best fitness: -3.60825 - size: (7, 11) - species 1 - id 3254
+  [budget] 8,483,973 / 13,500,000 steps
+Average adjusted fitness: 0.400
+Mean genetic distance 2.095, standard deviation 0.541
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.373 sec (0.376 average)
+
+ ****** Running generation 54 ****** 
+
+Population's average fitness: -4.32636 stdev: 0.12093
+Best fitness: -3.67550 - size: (4, 5) - species 2 - id 3322
+  [budget] 8,648,426 / 13,500,000 steps
+Average adjusted fitness: 0.097
+Mean genetic distance 1.924, standard deviation 0.549
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.391 sec (0.373 average)
+
+ ****** Running generation 55 ****** 
+
+Population's average fitness: -4.05994 stdev: 0.12052
+Best fitness: -3.70100 - size: (7, 11) - species 1 - id 3382
+  [budget] 8,825,081 / 13,500,000 steps
+Average adjusted fitness: 0.190
+Mean genetic distance 1.901, standard deviation 0.571
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.426 sec (0.379 average)
+
+ ****** Running generation 56 ****** 
+
+Population's average fitness: -3.90950 stdev: 0.15868
+Best fitness: -3.52275 - size: (4, 7) - species 2 - id 3446
+  [budget] 8,996,250 / 13,500,000 steps
+Average adjusted fitness: 0.202
+Mean genetic distance 1.976, standard deviation 0.580
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.412 sec (0.381 average)
+
+ ****** Running generation 57 ****** 
+
+Population's average fitness: -3.99577 stdev: 0.15300
+Best fitness: -3.36625 - size: (6, 8) - species 1 - id 3465
+  [budget] 9,182,332 / 13,500,000 steps
+Average adjusted fitness: 0.143
+Mean genetic distance 1.850, standard deviation 0.667
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.438 sec (0.389 average)
+
+ ****** Running generation 58 ****** 
+
+Population's average fitness: -4.38738 stdev: 0.11003
+Best fitness: -3.89450 - size: (4, 6) - species 2 - id 3565
+  [budget] 9,331,162 / 13,500,000 steps
+Average adjusted fitness: 0.109
+Mean genetic distance 1.921, standard deviation 0.648
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.346 sec (0.390 average)
+
+ ****** Running generation 59 ****** 
+
+Population's average fitness: -4.43038 stdev: 0.10191
+Best fitness: -4.18050 - size: (8, 10) - species 1 - id 3606
+  [budget] 9,467,985 / 13,500,000 steps
+Average adjusted fitness: 0.087
+Mean genetic distance 2.052, standard deviation 0.575
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.324 sec (0.388 average)
+
+ ****** Running generation 60 ****** 
+
+Population's average fitness: -3.80420 stdev: 0.14185
+Best fitness: -3.40525 - size: (4, 5) - species 2 - id 3660
+  [budget] 9,617,109 / 13,500,000 steps
+Average adjusted fitness: 0.165
+Mean genetic distance 2.130, standard deviation 0.526
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.354 sec (0.382 average)
+
+ ****** Running generation 61 ****** 
+
+Population's average fitness: -4.35050 stdev: 0.14025
+Best fitness: -3.50000 - size: (7, 6) - species 1 - id 3743
+  [budget] 9,772,380 / 13,500,000 steps
+Average adjusted fitness: 0.128
+Mean genetic distance 2.060, standard deviation 0.608
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.362 sec (0.380 average)
+
+ ****** Running generation 62 ****** 
+
+Population's average fitness: -4.09048 stdev: 0.09196
+Best fitness: -3.76050 - size: (7, 6) - species 1 - id 3743
+  [budget] 9,938,216 / 13,500,000 steps
+Average adjusted fitness: 0.096
+Mean genetic distance 2.044, standard deviation 0.524
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.388 sec (0.382 average)
+
+ ****** Running generation 63 ****** 
+
+Population's average fitness: -4.01150 stdev: 0.14449
+Best fitness: -3.53500 - size: (4, 6) - species 2 - id 3840
+  [budget] 10,112,271 / 13,500,000 steps
+Average adjusted fitness: 0.152
+Mean genetic distance 2.090, standard deviation 0.562
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.403 sec (0.384 average)
+
+ ****** Running generation 64 ****** 
+
+Population's average fitness: -3.93904 stdev: 0.16797
+Best fitness: -3.14875 - size: (3, 3) - species 2 - id 3934
+  [budget] 10,300,876 / 13,500,000 steps
+Average adjusted fitness: 0.145
+Mean genetic distance 2.086, standard deviation 0.501
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.432 sec (0.389 average)
+
+ ****** Running generation 65 ****** 
+
+Population's average fitness: -4.17636 stdev: 0.19950
+Best fitness: -3.39300 - size: (8, 9) - species 1 - id 3959
+  [budget] 10,490,728 / 13,500,000 steps
+Average adjusted fitness: 0.207
+Mean genetic distance 1.945, standard deviation 0.403
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.438 sec (0.390 average)
+
+ ****** Running generation 66 ****** 
+
+Population's average fitness: -3.89028 stdev: 0.10240
+Best fitness: -3.59250 - size: (4, 5) - species 2 - id 4026
+  [budget] 10,640,816 / 13,500,000 steps
+Average adjusted fitness: 0.305
+Mean genetic distance 1.963, standard deviation 0.456
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.355 sec (0.384 average)
+
+ ****** Running generation 67 ****** 
+
+Population's average fitness: -3.63584 stdev: 0.02435
+Best fitness: -3.56675 - size: (6, 5) - species 1 - id 4096
+  [budget] 10,798,040 / 13,500,000 steps
+Average adjusted fitness: 0.038
+Mean genetic distance 1.875, standard deviation 0.450
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.366 sec (0.377 average)
+
+ ****** Running generation 68 ****** 
+
+Population's average fitness: -4.06083 stdev: 0.11151
+Best fitness: -3.70650 - size: (7, 6) - species 1 - id 4180
+  [budget] 10,968,467 / 13,500,000 steps
+Average adjusted fitness: 0.113
+Mean genetic distance 1.894, standard deviation 0.549
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.402 sec (0.383 average)
+
+ ****** Running generation 69 ****** 
+
+Population's average fitness: -3.97943 stdev: 0.17888
+Best fitness: -3.25600 - size: (4, 5) - species 2 - id 4211
+  [budget] 11,148,734 / 13,500,000 steps
+Average adjusted fitness: 0.152
+Mean genetic distance 1.747, standard deviation 0.568
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.414 sec (0.392 average)
+
+ ****** Running generation 70 ****** 
+
+Population's average fitness: -4.45034 stdev: 0.10486
+Best fitness: -4.16750 - size: (3, 4) - species 2 - id 4318
+  [budget] 11,281,447 / 13,500,000 steps
+Average adjusted fitness: 0.101
+Mean genetic distance 1.822, standard deviation 0.510
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.310 sec (0.387 average)
+
+ ****** Running generation 71 ****** 
+
+Population's average fitness: -4.15108 stdev: 0.05532
+Best fitness: -3.85050 - size: (4, 8) - species 2 - id 4355
+  [budget] 11,433,771 / 13,500,000 steps
+Average adjusted fitness: 0.076
+Mean genetic distance 1.955, standard deviation 0.477
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.354 sec (0.386 average)
+
+ ****** Running generation 72 ****** 
+
+Population's average fitness: -4.47983 stdev: 0.05281
+Best fitness: -4.20075 - size: (4, 9) - species 2 - id 4416
+  [budget] 11,564,934 / 13,500,000 steps
+Average adjusted fitness: 0.038
+Mean genetic distance 1.984, standard deviation 0.515
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.308 sec (0.378 average)
+
+ ****** Running generation 73 ****** 
+
+Population's average fitness: -4.32098 stdev: 0.13989
+Best fitness: -3.91825 - size: (3, 7) - species 2 - id 4460
+  [budget] 11,713,763 / 13,500,000 steps
+Average adjusted fitness: 0.142
+Mean genetic distance 1.876, standard deviation 0.491
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.357 sec (0.374 average)
+
+ ****** Running generation 74 ****** 
+
+Population's average fitness: -4.35397 stdev: 0.10492
+Best fitness: -4.01225 - size: (3, 8) - species 2 - id 4516
+  [budget] 11,872,147 / 13,500,000 steps
+Average adjusted fitness: 0.084
+Mean genetic distance 2.001, standard deviation 0.450
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.374 sec (0.368 average)
+
+ ****** Running generation 75 ****** 
+
+Population's average fitness: -4.23525 stdev: 0.17582
+Best fitness: -3.77825 - size: (3, 6) - species 2 - id 4613
+  [budget] 12,030,922 / 13,500,000 steps
+Average adjusted fitness: 0.210
+Mean genetic distance 1.904, standard deviation 0.434
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.377 sec (0.362 average)
+
+ ****** Running generation 76 ****** 
+
+Population's average fitness: -4.32576 stdev: 0.18216
+Best fitness: -3.57550 - size: (3, 6) - species 2 - id 4613
+  [budget] 12,184,527 / 13,500,000 steps
+Average adjusted fitness: 0.172
+Mean genetic distance 1.822, standard deviation 0.515
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.363 sec (0.362 average)
+
+ ****** Running generation 77 ****** 
+
+Population's average fitness: -4.44024 stdev: 0.07097
+Best fitness: -4.16075 - size: (4, 6) - species 2 - id 4716
+  [budget] 12,323,826 / 13,500,000 steps
+Average adjusted fitness: 0.084
+Mean genetic distance 2.003, standard deviation 0.449
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.331 sec (0.359 average)
+
+ ****** Running generation 78 ****** 
+
+Population's average fitness: -4.00282 stdev: 0.16806
+Best fitness: -3.43225 - size: (3, 6) - species 2 - id 4765
+  [budget] 12,499,105 / 13,500,000 steps
+Average adjusted fitness: 0.176
+Mean genetic distance 2.130, standard deviation 0.466
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.417 sec (0.360 average)
+
+ ****** Running generation 79 ****** 
+
+Population's average fitness: -3.83089 stdev: 0.11823
+Best fitness: -3.49075 - size: (4, 9) - species 2 - id 4850
+  [budget] 12,667,398 / 13,500,000 steps
+Average adjusted fitness: 0.305
+Mean genetic distance 1.988, standard deviation 0.421
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.399 sec (0.359 average)
+
+ ****** Running generation 80 ****** 
+
+Population's average fitness: -4.19668 stdev: 0.06549
+Best fitness: -3.86875 - size: (4, 10) - species 1 - id 4899
+  [budget] 12,806,049 / 13,500,000 steps
+Average adjusted fitness: 0.049
+Mean genetic distance 1.892, standard deviation 0.514
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.334 sec (0.361 average)
+
+ ****** Running generation 81 ****** 
+
+Population's average fitness: -4.47536 stdev: 0.02163
+Best fitness: -4.42275 - size: (4, 7) - species 1 - id 4956
+  [budget] 12,940,357 / 13,500,000 steps
+Average adjusted fitness: 0.042
+Mean genetic distance 1.905, standard deviation 0.490
+Population of 64 members in 2 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.319 sec (0.358 average)
+
+ ****** Running generation 82 ****** 
+
+Population's average fitness: -4.07400 stdev: 0.11310
+Best fitness: -3.73300 - size: (4, 8) - species 2 - id 4990
+  [budget] 13,113,412 / 13,500,000 steps
+Average adjusted fitness: 0.299
+Mean genetic distance 2.132, standard deviation 0.594
+Population of 64 members in 3 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.409 sec (0.368 average)
+
+ ****** Running generation 83 ****** 
+
+Population's average fitness: -4.27512 stdev: 0.17701
+Best fitness: -3.74475 - size: (4, 9) - species 1 - id 5049
+  [budget] 13,284,982 / 13,500,000 steps
+Average adjusted fitness: 0.122
+Mean genetic distance 2.161, standard deviation 0.545
+Population of 64 members in 3 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.408 sec (0.373 average)
+
+ ****** Running generation 84 ****** 
+
+Population's average fitness: -4.29338 stdev: 0.06445
+Best fitness: -3.93925 - size: (4, 8) - species 1 - id 5146
+  [budget] 13,463,878 / 13,500,000 steps
+Average adjusted fitness: 0.060
+Mean genetic distance 2.033, standard deviation 0.540
+Population of 64 members in 3 species (after reproduction)
+Total extinctions: 0
+Generation time: 0.434 sec (0.379 average)
+
+ ****** Running generation 85 ****** 
+
+Population's average fitness: -4.21707 stdev: 0.11857
+Best fitness: -3.87625 - size: (3, 6) - species 1 - id 5197
+  [budget] 13,612,308 / 13,500,000 steps
+  [budget] limit reached — stopping
+
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/runs/pilotG_s1/
+  generations completed: 86
+  steps used:            14,126,833
+  champion: genome 2150 from gen 34, train fitness -3.50, selection score -4.72 over 40 games
+  (stopped before the requested generation count)

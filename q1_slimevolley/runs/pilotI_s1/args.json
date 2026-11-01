@@ -1,0 +1,15 @@
+{
+ "generations": 100000,
+ "budget": 15000000,
+ "workers": 9,
+ "config": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q1_slimevolley/neat_config.ini",
+ "run_id": "pilotI_s1",
+ "seed": 1,
+ "episodes": 4,
+ "w_returns": 0.0,
+ "w_survival": 0.0,
+ "w_track": 0.2,
+ "select_top": 20,
+ "select_episodes": 40,
+ "select_reserve": 1500000
+}
