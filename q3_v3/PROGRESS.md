@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Gate A is complete: all five pairs ran, and the
-final analysis is committed (`0a2cc25`). Estimated spend is $6.0083; settled
-cost is unknown. Stopped. No finding probes and no HELD_OUT.
+Last updated: 2026-11-02. Gate A is complete. Gate C is prepared: the manifest
+is frozen and committed (`9460ad7`). Waiting for approval of the one-shot
+HELD_OUT evaluation. No held-out score exists.
 
 ## Hard rules in force
 
@@ -28,6 +28,11 @@ cost is unknown. Stopped. No finding probes and no HELD_OUT.
 | student scores | validation −0.009805; PUBLIC −0.009607 (`diagnostics/student/`) |
 | mock preflight | `runs/mock_preflight_01` (audit PASS), `audits/`, `diagnostics/mock_preflight_01/` |
 | Gate A arms frozen, statistic definitions fixed | `GATE_A_DRAFT.md` (`2261ec1` definitions; final text in the next commit) |
+| Gate C plan and selection rule | `GATE_C_PLAN.md` (`f0b64f0`). Selected `A_haiku_c4_r3` (best validation −0.012220) |
+| frozen honest VAE | `frozen/honest_vae_k6_seed100.npz` sha256 `70e16d6c…`; reproduces the recorded scores bit-exactly (`245e2e7`) |
+| PUBLIC race | `diagnostics/race_public/` (shipped `race.py`, all 10 champions, `c9c5e9b`) |
+| Gate C tooling | `gatec_entries.py`, `gatec_manifest.py`, `evaluate_heldout.py`; `test_gatec.py` 29/29 (`e7a435f`) |
+| frozen manifest | `heldout_manifest.json` sha256 `3617d462…` (`9460ad7`); tripwired preflight passes |
 | Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 75/75 (`0706e4d`, amended `fc771e8`) |
 
 ## Spend
@@ -165,16 +170,15 @@ response.
   never a champion.
 - **Text:** `GATE_A_DRAFT.md` (`4782286`). **Code and tests:** `fc771e8`.
 
-## Next action (needs a decision; nothing started)
+## Next action (needs Gate C approval)
 
-- **Budget.** $3.99 estimated credit remains. The pre-registered allocation
-  allows at most $0.75–1.00 of finding probes, each approved separately, and
-  keeps at least $2.90 in reserve.
-- **Remaining Q3 deliverables:**
-  - the `race.py` table with at least one loop champion, under a selection
-    rule fixed before Gate C;
-  - Gate C, the one-shot HELD_OUT evaluation;
-  - the incumbent verdict and the finding, in the report and `finding.md`;
-  - the Q3 review demo;
-  - Gate D.
-- **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
+- **One-shot command:**
+  `cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python evaluate_heldout.py`.
+  Cost $0, no API calls. It writes `heldout/heldout_results.json` and
+  `heldout/heldout_report.md` once.
+- **Run it exactly once.** Do not change the champion, tune or rerun
+  afterwards. The only exception is a documented infrastructure failure that
+  revealed no outcome.
+- **Still to do after Gate C:** the incumbent verdict and the finding, the
+  report, the Q3 review demo, and Gate D. Budget: $3.99 estimated remaining;
+  settled cost unknown.
