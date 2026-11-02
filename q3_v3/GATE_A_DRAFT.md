@@ -1,11 +1,49 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: arms frozen. Pairs 1–4 are done (`54fdfbf`, `0bd3e60`, `e2d82d4`,
-`63585b1`). Amendment 1, on failed runs, is adopted (`4782286` text, `fc771e8`
-code). Pair 5, the last planned pair, is proposed and awaits approval.** The earlier draft (`1189bae`, `b63deb0`) planned
+**Status: the experiment is complete. All five pairs ran (`54fdfbf`,
+`0bd3e60`, `e2d82d4`, `63585b1`, `4ab2d6d`), and the final analysis is
+committed (`0a2cc25`). The final result is the next section.** The earlier draft (`1189bae`, `b63deb0`) planned
 Haiku against Sonnet 5; the Sonnet smoke changed that (see "Why not Sonnet").
 The shipped client is not modified for Sonnet. Settled cost is unknown; every
 $ is a local estimate at the `spend.py` rates.
+
+## Final result (Gate A complete; primary COMPLETE)
+
+**Completion.** All 10 of 10 planned runs completed: 5 of 5 in each arm.
+There were no formal failures, so Amendment 1's failure handling was never
+triggered.
+
+**Primary: champion PUBLIC score, n = 5 per arm.**
+
+| | median | mean | min | max | IQR |
+|---|---|---|---|---|---|
+| A (4 candidates) | −0.018213 | −0.017087 | −0.019444 | −0.012362 | 0.002220 |
+| B (8 candidates) | −0.014905 | −0.015350 | −0.019945 | −0.013005 | 0.001897 |
+
+- **Effect, B − A:** median +0.003307, mean +0.001737. Positive means B scored
+  higher.
+- **Exact permutation test** on the mean difference: p = 86/252 = 0.3413.
+- **Bootstrap 95% CI** on the median difference: [−0.003033, +0.005813].
+- **Fresh validation (seed 300)** agrees: B − A median +0.003549,
+  p = 0.4048.
+- **Verdict:** the difference does not survive the run-to-run spread at
+  n = 5. The two arms overlap. The single best run is in A (A3, −0.012362)
+  and the single worst is in B (B5, −0.019945). This means "not
+  distinguishable at n = 5", not "no effect".
+- **Cost:** B cost about 1.96× A per run ($0.7912 against $0.4045 mean).
+
+**Checks.**
+- The statistics were recomputed independently from the audit files, with
+  `statistics` and exact fractions. They match `analyze_ab.py`.
+- The identity check passed for all 10 runs.
+- Every audit is PASS. Every run's tokens reconcile call for call. Nothing
+  key-shaped appears in any artifact.
+
+**Rejected responses: 4 of 720, all in arm B.** None affected a champion.
+- Two were generated code comparing a complex number with `>` or `<`.
+- Two were multi-block responses. The shipped `extract_code` used a one-line
+  first block. The shipped loop is unchanged. Details are in
+  `diagnostics/rejected_candidates_final/`.
 
 ## What the smokes established (all preserved and audited)
 
@@ -278,26 +316,17 @@ Interim status: PENDING, with 4 of 4 runs completed
 - **Interim status:** PENDING, with 8 of 8 runs completed
   (`analysis/ab_interim_pair4/`).
 
-## Pair 5 (A5, B5): proposed, awaiting approval (the last planned pair)
+## Pair 5 (done)
 
-Run in your own terminal, from `q3_v3/`, with the key set:
-```
-bash formal_ab.sh 5 5
-```
+| | A5 (4 candidates) | B5 (8 candidates) |
+|---|---|---|
+| estimated cost | $0.3648 | $0.7942 |
+| tokens / share of the cap | 180,065 / 36.0% | 392,648 / 78.5% |
+| PUBLIC / validation | −0.018213 / −0.018977 | −0.019945 / −0.020520 |
+| audit | PASS | PASS |
 
-| | A5 | B5 | pair 5 |
-|---|---|---|---|
-| expected (mean of pairs 1–4) | $0.41 | $0.79 | **$1.20** |
-| worst case | $0.88 | $1.75 | **$2.63** |
-
-- **Spend guard.** Both sums are under the $9.00 guard:
-  - before A5: $4.85 + $0.88 = $5.73;
-  - before B5: about $5.26 + $1.75 = $7.01.
-- **Stops inside the pair, and the cap.** Same as before. If B5 exhausts the
-  500K cap, it is a formal failure of arm B under Amendment 1.
-- **Once pair 5 completes,** there are 10 runs. If all of them completed, the
-  primary comparison becomes COMPLETE. The final run is
-  `analyze_ab.py` without `--allow-partial`.
+**Spend guard, checked before the run.** Before A5: $4.85 + $0.88 = $5.73.
+Before B5: about $5.21 + $1.75 = $6.96. Both were under the $9.00 guard.
 
 ## Still unverified
 

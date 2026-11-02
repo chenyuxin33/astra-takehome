@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Pairs 1–4 are done and committed (`54fdfbf`,
-`0bd3e60`, `e2d82d4`, `63585b1`). Estimated spend is $4.8493; settled
-cost is unknown. Stopped for the final operational review before pair 5.
+Last updated: 2026-11-02. Gate A is complete: all five pairs ran, and the
+final analysis is committed (`0a2cc25`). Estimated spend is $6.0083; settled
+cost is unknown. Stopped. No finding probes and no HELD_OUT.
 
 ## Hard rules in force
 
@@ -34,10 +34,10 @@ cost is unknown. Stopped for the final operational review before pair 5.
 
 | | |
 |---|---|
-| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652; B2 401,812; A3 222,023; B3 380,943; A4 207,601 (154,268 / 53,333); B4 369,248 (274,128 / 95,120) |
+| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652; B2 401,812; formal A 991,745 (734,020 / 257,725); formal B 1,944,920 (1,442,208 / 502,712); 720 formal calls |
 | local estimated spend (`spend_audit.py`, `spend.py` rate table) | $4.8493 (smokes $0.0299 + formal $4.8193) |
 | provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
-| paid calls made | 578 (2 smokes + 4 × (48 + 96)) |
+| paid calls made | 722 (2 smokes + 5 × (48 + 96)) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
@@ -98,7 +98,7 @@ Sonnet smoke:
 - **Consequence.** Sonnet is not used as arm B (see `GATE_A_DRAFT.md`). It
   stays a candidate for the finding.
 
-## Gate A formal runs so far (interim; primary PENDING)
+## Gate A formal runs (final; primary COMPLETE)
 
 | run | calls | tokens in / out | est $ | cap use | PUBLIC | validation | audit |
 |---|---|---|---|---|---|---|---|
@@ -110,31 +110,33 @@ Sonnet smoke:
 | `B_haiku_c8_r3` | 96 | 282,000 / 98,943 | 0.7767 | 76.2% | −0.013005 | −0.013074 | PASS |
 | `A_haiku_c4_r4` | 48 | 154,268 / 53,333 | 0.4209 | 41.5% | −0.019444 | −0.019873 | PASS |
 | `B_haiku_c8_r4` | 96 | 274,128 / 95,120 | 0.7497 | 73.8% | −0.013498 | −0.013881 | PASS |
+| `A_haiku_c4_r5` | 48 | 133,872 / 46,193 | 0.3648 | 36.0% | −0.018213 | −0.018977 | PASS |
+| `B_haiku_c8_r5` | 96 | 292,248 / 100,400 | 0.7942 | 78.5% | −0.019945 | −0.020520 | PASS |
 
-- **Completion:** 8 of 8 attempted runs completed; there are no formal
-  failures.
+- **Completion:** 10 of 10 runs completed; there are no formal failures.
 - **Logs agree.** For every run, the terminal, `token_log` and `call_usage`
   match call for call. No errors, no unlogged calls, no output at the
   2,048-token cap.
-- **Rejected candidates, 4 of 576 formal responses, all in B.** The
-  diagnostic `rejected_candidates.py` (`527c6e8`) and
-  `diagnostics/rejected_candidates/` record them. None affected a champion.
-  - Two were generated-code bugs: a complex number compared with `>` or `<`.
-  - Two were multi-block responses (see the observation below).
-- **Survivor-conditioned secondary** (`analysis/ab_interim_pair4/`):
-  - B − A: median +0.00351, mean +0.00261; permutation p = 0.171 over 70
-    relabellings; bootstrap 95% CI [−0.0018, +0.0059].
-  - A's IQR is 0.0034 and B's is 0.0017.
-  - None of this is evidence at n = 4, and it was not used to decide whether
-    to continue.
-- **Token-cap headroom for B is stable:** 400,269, 401,812, 380,943 and
-  369,248 tokens, between 98K and 131K below the 500K cap.
+- **Final result** (`analysis/ab_final/`, `GATE_A_DRAFT.md` "Final result"):
+  - medians: A −0.018213, B −0.014905;
+  - B − A: median +0.003307, mean +0.001737;
+  - exact permutation p = 86/252 = 0.341;
+  - bootstrap 95% CI [−0.0030, +0.0058];
+  - validation agrees (p = 0.405).
+
+  Not distinguishable at n = 5. The best run is A3 (−0.012362) and the worst
+  is B5 (−0.019945). B costs about 1.96× A per run. The statistics were
+  recomputed independently from the audit files.
+- **Rejected responses: 4 of 720, all in B.** None affected a champion. See
+  `diagnostics/rejected_candidates_final/`.
+- **Token-cap headroom for B:** B used 369K–402K tokens, between 98K and
+  131K below the 500K cap. No run was exhausted.
 
 ## Observation preserved: multi-block responses and the shipped `extract_code`
 
 The shipped `evo/loop.py::extract_code` takes the first fenced code block of a
 response.
-- **Rate:** in 2 of 576 formal responses so far (both in `B_haiku_c8_r3`,
+- **Rate:** in 2 of 720 formal responses (both in `B_haiku_c8_r3`,
   sequences 29 and 48), Haiku put a one-line snippet first, for example
   `p = (1.0 - rho) * …`, and the full program second. The extracted snippet
   failed at module level with `NameError: rho`, so the loop dropped the
@@ -143,7 +145,9 @@ response.
   on PUBLIC. Neither would have beaten its run's champion (−0.0130).
 - **Not changed:** the shipped loop stays as it is, and the formal runs
   measure it as it is.
-- **Evidence:** `diagnostics/rejected_candidates/` and its script.
+- **Evidence:** `diagnostics/rejected_candidates/` (after pair 4),
+  `diagnostics/rejected_candidates_final/` (all 10 runs), and the script
+  `rejected_candidates.py`.
 - **Use:** it is a candidate for the Q3 finding. Any probe of it is optional
   and needs separate approval.
 
@@ -161,13 +165,16 @@ response.
   never a champion.
 - **Text:** `GATE_A_DRAFT.md` (`4782286`). **Code and tests:** `fc771e8`.
 
-## Next action (needs a decision)
+## Next action (needs a decision; nothing started)
 
-- **Final operational review of pair 4 is done.** Pair 5, the last planned
-  pair, is proposed in `GATE_A_DRAFT.md` and is not approved:
-  `bash formal_ab.sh 5 5`, expected about $1.20, worst case $2.63.
-- **After pair 5,** I audit and reconcile, then run the final
-  `analyze_ab.py` without `--allow-partial` and a fresh
-  `rejected_candidates.py` into a new output directory. Then I commit and
-  stop.
+- **Budget.** $3.99 estimated credit remains. The pre-registered allocation
+  allows at most $0.75–1.00 of finding probes, each approved separately, and
+  keeps at least $2.90 in reserve.
+- **Remaining Q3 deliverables:**
+  - the `race.py` table with at least one loop champion, under a selection
+    rule fixed before Gate C;
+  - Gate C, the one-shot HELD_OUT evaluation;
+  - the incumbent verdict and the finding, in the report and `finding.md`;
+  - the Q3 review demo;
+  - Gate D.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
