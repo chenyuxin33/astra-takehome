@@ -6,11 +6,17 @@
    without shuffle.py) and, with --expect-static-crash, classifies a static
    spawn-conflict crash with a complete failure record; tampered logs,
    mislabelled runs and other failures still fail.
-2. analyze_a2.py on a synthetic 180-run fixture with known effects: the
-   deltas, Holm adjustment, decisions, crash tests, survivor-conditioned
-   static pairs and verdict match an independent recomputation; missing
-   runs, unexpected failures and a generation-0 mismatch exit non-zero.
+   (The static-crash option belongs to audit_run.py and is kept tested;
+   A2 itself has no static arms since amendment 1.)
+2. analyze_a2.py (amendment 1) on synthetic 90-run fixtures with known
+   effects: exactly 90 adaptive commands; the three paired contrasts match
+   an independent recomputation; H1 / H2 are direct tests of
+   H0: delta <= 0.02 (four synthetic cases around the threshold); H3 / H4
+   stay pending_heldout; the interpretation table; a destructive AS - AB
+   raises its caveat; a failed or missing cell is never imputed and makes
+   its contrasts inconclusive; a generation-0 mismatch stops the analysis.
 3. M1 on a real run equals a separately written computation.
+4. No A2 run directory or held-out result is created.
 
 Runs and fixtures go to a temporary directory; nothing is written under runs/.
 """
@@ -25,7 +31,9 @@ import importlib
 import io
 import json
 import os
+import re
 import shutil
+import subprocess
 import statistics
 import sys
 import tempfile
@@ -138,40 +146,39 @@ check("--expect-static-crash does not excuse any other failure (a static run tha
       code == 6 and r[1][0].startswith("failure classified") and not r[1][1], r[1][2][:80])
 
 # --------------------------------------------------------------------------
-print("analyze_a2.py on a synthetic fixture with known effects")
-FIX = TMP / "fixture_runs"
-os.environ["Q2_RUNS"] = str(FIX)
+print("analyze_a2.py (amendment 1) on synthetic 90-run fixtures with known effects")
+os.environ["Q2_RUNS"] = str(TMP / "unused")
 import analyze_a2 as Z  # noqa: E402
 Z = importlib.reload(Z)
+REPO_RUNS = HERE / "runs"
+STRAT_IX = {s: i for i, s in enumerate(Z.STRATS)}
+DATASET_IX = {ds: i for i, ds in enumerate(Z.DATASETS)}
+BASE = {"M1": {"lamarck": 0.80, "baldwin": 0.70, "shuffled": 0.705},
+        "val": {"lamarck": 0.88, "baldwin": 0.84, "shuffled": 0.83},
+        "cw": {"lamarck": 0.60, "baldwin": 0.30, "shuffled": 0.90},
+        "T": {"lamarck": 5.0, "baldwin": 2.5, "shuffled": 6.0}}
 
-LEVEL = {"lamarck": 0.80, "baldwin": 0.70, "shuffled": 0.70}       # M1 (top-5 new offspring)
-VAL = {"lamarck": 0.88, "baldwin": 0.84, "shuffled": 0.83}          # M5
-CW = {"lamarck": 0.60, "baldwin": 0.30, "shuffled": 0.90}           # conn_weight component
-T = {"lamarck": 5.0, "baldwin": 2.5, "shuffled": 6.0}               # adaptive threshold
-CRASH = {("lamarck", "spiral"): range(200, 205), ("shuffled", "spiral"): range(200, 208)}
 
-
-def fake_run(tag, strat, ds, seed, crash_at=None, gen0_shift=0.0):
-    d = FIX / Z.run_id(tag, strat, ds, seed)
+def fake_run(root, strat, ds, seed, P, gen0_shift=0.0):
+    d = root / Z.run_id(strat, ds, seed)
     d.mkdir(parents=True)
     Path(f"{d}.log").write_text("")
-    rng = np.random.default_rng([seed, DATASET_IX[ds], STRAT_IX[strat], tag == "static"])
+    rng = np.random.default_rng([seed, DATASET_IX[ds], STRAT_IX[strat]])
     seed_eff = (seed - 204.5) * 0.004                                   # shared across arms
     ev, prev, nid = [], [], 0
-    gens = range(crash_at + 1) if crash_at is not None else range(30)
-    for g in gens:
+    for g in range(30):
         ids = prev[:2] + list(range(nid, nid + 6))
         nid += 6
         for j, gid in enumerate(ids):
-            if g == 0:                                                  # identical in all arms
-                pre = 0.5 + 0.01 * j + 0.001 * (seed - 200) + gen0_shift
-            else:
-                pre = LEVEL[strat] + seed_eff + 0.01 * j + rng.normal(0, 0.005)
+            pre = (0.5 + 0.01 * j + 0.001 * (seed - 200) + gen0_shift if g == 0      # identical in all arms
+                   else P["M1"][strat] + seed_eff + 0.01 * j + rng.normal(0, 0.005))
             e = {"generation": g, "genome_id": gid, "refined": j < 5, "steps": 200 if j < 5 else 0,
                  "genotype_hash_pre": f"{ds}{seed}{gid}", "theta_pre": f"p{gid}", "theta_used": f"u{gid}",
                  "conns": 2, "nodes": 1, "output_activation": "sigmoid", "fit_acc_pre": pre,
                  "fit_acc_post": pre + (0.05 if j < 5 else 0.0), "fit_loss_pre": 0.6,
-                 "fit_loss_post": 0.5, "penalty": 0.0, "fitness": pre + (0.05 if j < 5 else 0.0)}
+                 "fit_loss_post": 0.5, "penalty": 0.0, "fitness": pre + (0.05 if j < 5 else 0.0),
+                 # post-inheritance fields differ between arms and are not compared
+                 "theta_post": f"{strat}{gid}", "genotype_hash_post": f"{strat}{gid}"}
             if strat == "shuffled":
                 e.update(shuffle={"positions_moved": 3} if j < 5 else None,
                          theta_used_values=[0.1, 0.2, 0.3] if j < 5 else None,
@@ -183,159 +190,220 @@ def fake_run(tag, strat, ds, seed, crash_at=None, gen0_shift=0.0):
         w = csv.writer(fh)
         w.writerow(["generation", "threshold", "species", "mean_abs_w", "conn_weight_mean",
                     "conn_disjoint_mean", "dist_mean"])
-        for g in range(len(gens) + (0 if crash_at is not None else 1)):
-            t = 3.0 if tag == "static" else T[strat] + rng.normal(0, 0.05)
-            cw = CW[strat] + rng.normal(0, 0.01)
-            w.writerow([g, t, 60 if crash_at is not None and g == crash_at else 10, 1.0, cw, 1.0, cw + 1.0])
+        for g in range(31):
+            cw = P["cw"][strat] + rng.normal(0, 0.01)
+            w.writerow([g, P["T"][strat] + rng.normal(0, 0.05), 11, 1.0, cw, 1.0, cw + 1.0])
     (d / "args.json").write_text(json.dumps({"seed": seed}))
-    if crash_at is not None:
-        (d / "failure.json").write_text(json.dumps({"exit_code": 1, "reason": Z.STATIC_CRASH + " 100 ..."}))
-    else:
-        val = VAL[strat] + seed_eff + rng.normal(0, 0.004)
-        (d / "selection.json").write_text(json.dumps({"champion": {"val_acc": val, "conns": 2}}))
+    val = P["val"][strat] + seed_eff + rng.normal(0, 0.004)
+    (d / "selection.json").write_text(json.dumps({"champion": {"val_acc": val, "conns": 2 + STRAT_IX[strat]}}))
     return d
 
 
-DATASET_IX = {ds: i for i, ds in enumerate(Z.DATASETS)}
-STRAT_IX = {s: i for i, s in enumerate(Z.STRATS)}
-for tag, strat, ds, seed, _ in Z.all_ids():
-    crash = 12 if tag == "static" and seed in CRASH.get((strat, ds), ()) else None
-    fake_run(tag, strat, ds, seed, crash_at=crash)
+def build(name, P=BASE):
+    root = TMP / name
+    for strat, ds, seed, _ in Z.all_ids():
+        fake_run(root, strat, ds, seed, P)
+    return root
 
 
 def quiet(f, *a):
-    with contextlib.redirect_stdout(io.StringIO()) as buf:
+    with contextlib.redirect_stdout(io.StringIO()) as buf, contextlib.redirect_stderr(io.StringIO()):
         out = f(*a)
     return out, buf.getvalue()
 
 
-(code, status), _ = quiet(Z.check_results)
-check("fixture: check_results passes; 13 static crashes classified", code == 0
-      and sum(v == "static_crash" for v in status.values()) == 13, str(code))
-metrics = Z.collect(status)
-res = Z.analyse(metrics, status)
+def analyse_at(root):
+    Z.RUNS = root
+    (code_, status_, gen0_), _ = quiet(Z.check_results)
+    metrics_ = Z.collect(status_)
+    return code_, status_, gen0_, metrics_, Z.analyse(metrics_, status_)
 
 
-def independent_delta(metric, a, b, tag="adapt"):
-    per = []
-    for ds in Z.DATASETS:
-        d = [metrics[(tag, a, ds, s)][metric] - metrics[(tag, b, ds, s)][metric] for s in Z.SEEDS
-             if metrics[(tag, a, ds, s)].get(metric) is not None and metrics[(tag, b, ds, s)].get(metric) is not None]
-        if d:
-            per.append(sum(d) / len(d))
-    return sum(per) / len(per)
+# the command list (read from the real formal.sh, against the real runs/ for seed reuse)
+Z.RUNS = REPO_RUNS
+code, out = quiet(Z.check_commands)
+dry = subprocess.run(["bash", "formal.sh", "a2"], cwd=HERE, capture_output=True, text=True,
+                     env={**os.environ, "DRY": "1"}).stdout
+cmds = [l for l in dry.splitlines() if "main.py " in l]
+ids = [l.split("--run-id ")[1].split()[0] for l in cmds]
+check("formal.sh a2: exactly 90 commands, all adaptive AL / AB / AS run ids, 30 per arm, no static arm",
+      code == 0 and len(cmds) == 90 and len(set(ids)) == 90
+      and all(re.fullmatch(r"a2_adapt_(lamarck|baldwin|shuffled)_(xor|spiral|spiral3)_s20[0-9]", i) for i in ids)
+      and all("--speciation adaptive" in l for l in cmds) and "static" not in dry
+      and all(sum(f"_{s}_" in i for i in ids) == 30 for s in Z.STRATS), out.strip().splitlines()[0])
 
+root = build("fixture_main")
+code, status, gen0, metrics, res = analyse_at(root)
+check("fixture: all 90 complete; generation 0 (pre-inheritance fields only) identical across AL, AB, AS",
+      code == 0 and not gen0 and all(v == "ok" for v in status.values()))
 
-# M1 recomputed from the fixture's own construction: the window mean of the top 5 new offspring
 m1 = {}
-for k, m in metrics.items():
-    if m["status"] == "ok":
-        ev = read_log(FIX / Z.run_id(*k))
-        tops = []
-        for g in range(15, 30):
-            gen = [e for e in ev if e["generation"] == g]
-            old = {e["genome_id"] for e in ev if e["generation"] == g - 1}
-            tops.append(statistics.mean(sorted((e["fit_acc_pre"] for e in gen if e["genome_id"] not in old),
-                                               reverse=True)[:5]))
-        m1[k] = statistics.mean(tops)
-check("M1 equals a separate recomputation on all 167 complete fixture runs",
-      len(m1) == 167 and all(abs(m1[k] - metrics[k]["M1"]) < 1e-12 for k in m1))
-f1 = {r["name"]: r for r in res["family1"]}
-want = {"H1": independent_delta("M1", "lamarck", "baldwin"), "H2": independent_delta("M1", "lamarck", "shuffled"),
-        "H3": independent_delta("M5", "lamarck", "shuffled"), "H4": independent_delta("M5", "lamarck", "baldwin")}
-check("family 1 deltas == independent paired recomputation; effects near the planted 0.10 / 0.10 / 0.05 / 0.04",
-      all(abs(f1[h]["delta"] - want[h]) < 1e-12 for h in want)
-      and all(abs(want[h] - v) < 0.01 for h, v in (("H1", 0.10), ("H2", 0.10), ("H3", 0.05), ("H4", 0.04))),
-      ", ".join(f"{h} {want[h]:+.4f}" for h in want))
-ps = sorted(r["p_one_sided"] for r in res["family1"])
-holm = [max(min(1, (4 - i) * ps[i]) for i in range(j + 1)) for j in range(4)]
-check("Holm-adjusted p == step-down recomputation; planted effects all 'supported'",
-      sorted(r["p_holm"] for r in res["family1"]) == holm
-      and all(r["decision"] == "supported" for r in res["family1"]),
-      ", ".join(f"{r['name']} p {r['p_one_sided']:.1e}" for r in res["family1"]))
-f2 = {r["name"]: r for r in res["family2"]}
-check("crash tests: SL-only discordant pairs 5 (p 1/32), SS-only 3 (p 1/8); P3a, P4a supported",
-      (f2["P4b_1"]["a_only"], f2["P4b_1"]["b_only"], f2["P4b_1"]["p_one_sided"]) == (5, 0, 1 / 32)
-      and (f2["P4b_2"]["a_only"], f2["P4b_2"]["b_only"], f2["P4b_2"]["p_one_sided"]) == (3, 0, 1 / 8)
-      and f2["P3a"]["decision"] == f2["P4a"]["decision"] == "supported",
-      f"P4b_1 {f2['P4b_1']['decision']}, P4b_2 {f2['P4b_2']['decision']}")
-st = next(r for r in res["static_survivor_conditioned"] if r["metric"] == "M5" and r["b"] == "shuffled")
-check("static secondary uses complete pairs only (spiral SL/SS: 2 of 10) and the verdict follows the rule",
-      st["n"] == {"xor": 10, "spiral": 2, "spiral3": 10}
-      and res["verdict"].startswith("alignment supported in the adaptive regime only"), res["verdict"])
-check("manipulation strength read from the logs: all positions moved, fit-accuracy drop 0.05 + 0.10 as planted",
-      abs(res["manipulation"]["moved_fraction"] - 1.0) < 1e-12
-      and all(abs(v - 0.15) < 1e-9 for v in res["manipulation"]["acc_drop"].values()),
-      str(res["manipulation"]))
+for k in metrics:
+    ev = read_log(root / Z.run_id(*k))
+    tops = []
+    for g in range(15, 30):
+        old = {e["genome_id"] for e in ev if e["generation"] == g - 1}
+        tops.append(statistics.mean(sorted((e["fit_acc_pre"] for e in ev if e["generation"] == g
+                                            and e["genome_id"] not in old), reverse=True)[:5]))
+    m1[k] = statistics.mean(tops)
+check("M1 equals a separate recomputation on all 90 fixture runs",
+      all(abs(m1[k] - metrics[k]["M1"]) < 1e-12 for k in metrics))
 
-# a falsifying fixture: no alignment effect on validation
-null = copy.deepcopy(metrics)
-for k in null:
-    if k[1] == "shuffled" and null[k].get("M5") is not None:
-        null[k]["M5"] = null[(k[0], "lamarck", k[2], k[3])]["M5"] if null[(k[0], "lamarck", k[2], k[3])].get("M5") \
-            is not None else null[k]["M5"]
-r_null = Z.analyse(null, status)
-h3 = next(r for r in r_null["family1"] if r["name"] == "H3")
-check("no planted alignment effect on validation -> H3 'falsified', verdict 'rejected'",
-      h3["decision"] == "falsified" and r_null["verdict"].startswith("alignment hypothesis rejected"),
-      f"delta {h3['delta']:+.4f}, CI {h3['ci']}")
 
-code, out = quiet(Z.main, [])
-blob = (FIX / "a2_analysis.json").read_text()
+def independent_delta(vals, a, b):
+    per = [statistics.mean(vals[(a, ds, s)] - vals[(b, ds, s)] for s in Z.SEEDS) for ds in Z.DATASETS]
+    return statistics.mean(per)
+
+
+mech = {r["name"]: r for r in res["mechanism"]}
+three = {(a, b): independent_delta(m1, a, b) for a, b in Z.CONTRASTS}
+diag_m1 = {(a, b): Z.estimate("x", Z.pair_diffs(m1, a, b))["delta"] for a, b in Z.CONTRASTS}
+check("the three paired contrasts AL-AB, AL-AS, AS-AB on M1 == independent recomputation "
+      "(planted +0.10, +0.095, +0.005)",
+      abs(mech["H1"]["delta"] - three[("lamarck", "baldwin")]) < 1e-12
+      and abs(mech["H2"]["delta"] - three[("lamarck", "shuffled")]) < 1e-12
+      and abs(res["as_minus_ab"]["M1"]["delta"] - three[("shuffled", "baldwin")]) < 1e-12
+      and all(abs(diag_m1[c] - three[c]) < 1e-12 for c in three)
+      and all(abs(three[c] - v) < 0.005 for c, v in ((("lamarck", "baldwin"), 0.10),
+                                                      (("lamarck", "shuffled"), 0.095),
+                                                      (("shuffled", "baldwin"), 0.005))),
+      ", ".join(f"{Z.ARM[a]}-{Z.ARM[b]} {v:+.4f}" for (a, b), v in three.items()))
+ps = sorted(r["p_one_sided"] for r in res["mechanism"])
+check("H1 / H2: direct tests of H0: delta <= 0.02, Holm over the two, both supported",
+      all(r["null"] == 0.02 for r in res["mechanism"])
+      and sorted(r["p_holm"] for r in res["mechanism"]) == [min(1, 2 * ps[0]), max(min(1, 2 * ps[0]), ps[1])]
+      and all(r["decision"] == "supported" for r in res["mechanism"]),
+      ", ".join(f"{r['name']} p {r['p_one_sided']:.1e}" for r in res["mechanism"]))
+blob_main = json.dumps(res)
+check("before Gate C: H3, H4 and AS - AB on held-out are pending_heldout; the verdict is pending; "
+      "no static arm or crash test anywhere in the results",
+      all(r["decision"] == Z.PENDING for r in res["final"]) and res["as_minus_ab"]["heldout"] == Z.PENDING
+      and res["verdict"].startswith("pending final performance") and "static" not in blob_main.lower()
+      and "crash" not in blob_main.lower(), res["verdict"][:80])
+check("no destructive caveat when AS is not below AB; the speciation caveat is always stated",
+      not res["destructive_caveat_M1"] and not res["materially_worse_M1"]
+      and any("speciation alternatives are not excluded" in n for n in res["notes"])
+      and not any("destructive" in n for n in res["notes"]))
+check("diagnostics reported for all three contrasts: homologous / total distance, threshold, species, "
+      "champion connections, interim validation; manipulation strength and accuracy drop for AS",
+      set(res["diagnostic_contrasts"]) == {"cw", "dist", "T", "species", "conns", "val"}
+      and all(len(v) == 3 for v in res["diagnostic_contrasts"].values())
+      and all(abs(v - 1.0) < 1e-12 for v in res["manipulation"]["moved_fraction"].values())
+      and all(abs(v - 0.15) < 1e-9 for v in res["manipulation"]["acc_drop"].values()))
+
+
+# direct delta-null tests on synthetic paired differences
+def diffs_with(mean, sd, seed):
+    r = np.random.default_rng(seed)
+    out = {}
+    for ds in Z.DATASETS:
+        d = r.normal(0, sd, 10)
+        out[ds] = d - d.mean() + mean
+    return out
+
+
+def decided(diffs, name):
+    r = Z.estimate(name, diffs, null=0.02)
+    clear = Z.estimate("clear", diffs_with(0.08, 0.02, 9), null=0.02)
+    Z.holm([r, clear])
+    return r, Z.decide(r, True)
+
+
+cases = {}
+for label, mean, sd in (("0 < delta < d", 0.01, 0.002), ("slightly above d, noisy", 0.024, 0.03),
+                        ("clear effect above d", 0.08, 0.02), ("upper bound below d", -0.01, 0.01)):
+    cases[label] = decided(diffs_with(mean, sd, 3), label)
+vs_zero = Z.estimate("slightly above d, noisy", diffs_with(0.024, 0.03, 3), null=0.0)
+check("delta in (0, d): not supported (falsified: CI upper < d)",
+      cases["0 < delta < d"][1] == "falsified", f"CI {cases['0 < delta < d'][0]['ci']}")
+check("point estimate slightly above d with insufficient evidence: inconclusive, although a test "
+      "against 0 would reject (the old rule would have called it supported)",
+      cases["slightly above d, noisy"][1] == "inconclusive" and vs_zero["p_one_sided"] < 0.05
+      and cases["slightly above d, noisy"][0]["delta"] > 0.02,
+      f"p(delta <= d) {cases['slightly above d, noisy'][0]['p_one_sided']:.3f}, p(delta <= 0) "
+      f"{vs_zero['p_one_sided']:.4f}")
+check("clear effect above d: supported", cases["clear effect above d"][1] == "supported",
+      f"Holm p {cases['clear effect above d'][0]['p_holm']:.1e}")
+check("upper confidence bound below d: falsified", cases["upper bound below d"][1] == "falsified",
+      f"CI {cases['upper bound below d'][0]['ci']}")
+
+# H3 / H4 at Gate C (synthetic held-out numbers, not data)
+synthetic = {k: 0.80 + (0.06 if k[0] == "lamarck" else 0.0) + 0.002 * (k[2] - 204.5) for k in status}
+final, as_ab_final = Z.final_family(synthetic, status)
+check("final_family (Gate C only, here on synthetic numbers): the same direct delta-null tests, Holm over H3, H4",
+      [r["name"] for r in final] == ["H3", "H4"] and all(r["decision"] == "supported" for r in final)
+      and all(r["null"] == 0.02 for r in final) and abs(as_ab_final["delta"]) < 1e-12)
+
+# the interpretation table
+S, F, I, P_ = "supported", "falsified", "inconclusive", Z.PENDING
+table = (({"H1": S, "H2": S, "H3": P_, "H4": P_}, (False, False), "pending final performance"),
+         ({"H1": S, "H2": S, "H3": S, "H4": F}, (False, False), "A1 advantage not replicated"),
+         ({"H1": S, "H2": S, "H3": S, "H4": S}, (False, False), "strongest support"),
+         ({"H1": S, "H2": S, "H3": S, "H4": S}, (True, True), "adaptive alignment evidence with a destructive"),
+         ({"H1": S, "H2": S, "H3": I, "H4": I}, (True, True), "adaptive alignment evidence with a destructive"),
+         ({"H1": S, "H2": I, "H3": I, "H4": S}, (False, False), "write-back helps but"),
+         ({"H1": I, "H2": S, "H3": I, "H4": I}, (False, False), "inconclusive"),
+         ({"H1": S, "H2": S, "H3": I, "H4": I}, (False, False), "inconclusive"))
+got = [Z.verdict(dec, flags, flags)[0] for dec, flags, _ in table]
+check("interpretation table: pending / not replicated / strongest / destructive caveat / write-back helps / "
+      "inconclusive", all(g.startswith(w) for g, (_, _, w) in zip(got, table)),
+      "; ".join(g[:30] for g in got))
+
+# a destructive shuffle
+P_bad = {**BASE, "M1": {**BASE["M1"], "shuffled": 0.62}}
+_, _, _, _, res_bad = analyse_at(build("fixture_destructive", P_bad))
+check("AS below AB (destructive shuffle): caveat raised, 'materially worse' set, the note says AL - AS "
+      "may overstate the benefit of alignment",
+      res_bad["destructive_caveat_M1"] and res_bad["materially_worse_M1"]
+      and res_bad["as_minus_ab"]["M1"]["delta"] < -0.05
+      and any("destructive" in n and "overstate" in n for n in res_bad["notes"]),
+      f"AS - AB {res_bad['as_minus_ab']['M1']['delta']:+.3f}")
+
+# failure policy: never imputed, affected contrasts inconclusive, A2 not declared successful
+root_f = build("fixture_failed")
+victim = root_f / Z.run_id("lamarck", "spiral", 203)
+(victim / "selection.json").unlink()
+(victim / "failure.json").write_text(json.dumps({"exit_code": 9, "reason": "13 committed species before reproduce"}))
+code_f, status_f, gen0_f, metrics_f, res_f = analyse_at(root_f)
+mf = {r["name"]: r for r in res_f["mechanism"]}
+check("an AL failure: --check-results exits non-zero; H1 and H2 inconclusive despite planted effects; "
+      "complete-pair estimates kept with 9 spiral pairs; no value imputed; AS - AB unaffected",
+      code_f == 1 and all(r["decision"].startswith("inconclusive (incomplete") for r in res_f["mechanism"])
+      and mf["H1"]["n"]["spiral"] == 9 and mf["H1"]["delta"] > 0.05
+      and set(metrics_f[("lamarck", "spiral", 203)]) == {"status"}
+      and "sensitivity" not in json.dumps(res_f) and res_f["as_minus_ab"]["M1"]["complete"]
+      and list(res_f["incomplete_cells"]) == [victim.name],
+      f"{status_f[('lamarck', 'spiral', 203)][:40]}")
+Z.RUNS = root_f
+code_main, out_main = quiet(Z.main, [])
+written = json.loads((root_f / "a2_analysis.json").read_text())
+check("with a failed cell the full analysis runs, writes a2_status 'incomplete', and exits non-zero",
+      code_main == 1 and written["a2_status"] == "incomplete" and "A2 INCOMPLETE" in out_main)
+shutil.rmtree(root_f / Z.run_id("shuffled", "xor", 207))
+code_m, status_m, _, _, res_m = analyse_at(root_f)
+check("a missing AS run: reported missing, H2 (AL - AS) inconclusive, AS - AB marked incomplete",
+      code_m == 1 and status_m[("shuffled", "xor", 207)] == "missing"
+      and not res_m["as_minus_ab"]["M1"]["complete"]
+      and next(r for r in res_m["mechanism"] if r["name"] == "H2")["decision"].startswith("inconclusive"))
+
+# determinism, no overwrite, generation 0
+Z.RUNS = root
+code1, _ = quiet(Z.main, [])
+blob = (root / "a2_analysis.json").read_text()
 code2, _ = quiet(Z.main, [])
-(FIX / "a2_analysis.json").write_text(blob.replace('"verdict"', '"verdict_x"', 1))
-with contextlib.redirect_stderr(io.StringIO()):
-    code3, _ = quiet(Z.main, [])
-check("analysis is deterministic (rerun writes identical bytes); a differing a2_analysis.json is never overwritten",
-      code == 0 and code2 == 0 and code3 == 1 and "verdict_x" in (FIX / "a2_analysis.json").read_text())
-(FIX / "a2_analysis.json").write_text(blob)
-
-# fail-loud paths
-def broken(label, mutate, restore):
-    mutate()
-    (c, st_), _ = quiet(Z.check_results)
-    restore()
-    return c
-
-
-victim = FIX / Z.run_id("adapt", "lamarck", "xor", 203)
-moved = TMP / "moved_away"
-check("a missing run -> check_results exits non-zero",
-      broken("missing", lambda: shutil.move(victim, moved), lambda: shutil.move(moved, victim)) == 1)
-sel = (victim / "selection.json").read_bytes()
-
-
-def to_failure(code_, reason):
-    (victim / "selection.json").unlink()
-    (victim / "failure.json").write_text(json.dumps({"exit_code": code_, "reason": reason}))
-
-
-def restore_ok():
-    (victim / "failure.json").unlink()
-    (victim / "selection.json").write_bytes(sel)
-
-
-check("an adaptive run failing with exit 1 -> unexpected, non-zero",
-      broken("adaptive exit 1", lambda: to_failure(1, Z.STATIC_CRASH), restore_ok) == 1)
-svictim = FIX / Z.run_id("static", "baldwin", "xor", 203)
-ssel = (svictim / "selection.json").read_bytes()
-(svictim / "selection.json").unlink()
-(svictim / "failure.json").write_text(json.dumps({"exit_code": 6, "reason": "shuffled: broken"}))
-(c, _), _ = quiet(Z.check_results)
-(svictim / "failure.json").unlink()
-(svictim / "selection.json").write_bytes(ssel)
-check("a static run failing for any reason but the spawn conflict -> unexpected, non-zero", c == 1)
-to_failure(9, "9 committed species before reproduce")
-(c, st9), _ = quiet(Z.check_results)
-r9 = Z.analyse(Z.collect(st9), st9)
-restore_ok()
-check("an adaptive exit 9 is an outcome: classified, reported, and the failed-as-worst sensitivity is added",
-      c == 0 and st9[("adapt", "lamarck", "xor", 203)] == "adaptive_band"
-      and r9["adaptive_failures"] == [victim.name] and len(r9["sensitivity_failed_adaptive_as_worst"]) == 2)
-shutil.rmtree(FIX / Z.run_id("static", "shuffled", "spiral3", 205))
-fake_run("static", "shuffled", "spiral3", 205, gen0_shift=0.01)
-(c, _), out = quiet(Z.check_results)
-check("a generation-0 mismatch between arms -> non-zero", c == 1, out.strip().splitlines()[-1][:90])
+(root / "a2_analysis.json").write_text(blob.replace('"verdict"', '"verdict_x"', 1))
+code3, _ = quiet(Z.main, [])
+check("complete fixture: analysis exits 0, a2_status 'complete', identical bytes on rerun; a differing "
+      "a2_analysis.json is never overwritten",
+      code1 == code2 == 0 and json.loads(blob)["a2_status"] == "complete" and code3 == 1
+      and "verdict_x" in (root / "a2_analysis.json").read_text())
+shutil.rmtree(root / Z.run_id("shuffled", "spiral3", 205))
+fake_run(root, "shuffled", "spiral3", 205, BASE, gen0_shift=0.01)
+(root / "a2_analysis.json").unlink()
+(c, _, g0), _ = quiet(Z.check_results)
+c_main, _ = quiet(Z.main, [])
+check("a generation-0 mismatch between arms -> non-zero, and no analysis is written",
+      c == 1 and g0 == [("spiral3", 205)] and c_main == 1 and not (root / "a2_analysis.json").exists())
 
 # --------------------------------------------------------------------------
 print("M1 on a real run")
@@ -348,11 +416,17 @@ for g in range(30):
         fresh = sorted((e["fit_acc_pre"] for e in rows if e["genome_id"] not in seen_prev), reverse=True)
         tops.append(sum(fresh[:5]) / 5)
     seen_prev = {e["genome_id"] for e in rows}
-m = Z.run_metrics(full, "adapt", "ok")
+m = Z.run_metrics(full, "ok")
 check("analyze_a2 M1 == a separately written computation on a real a200x05 run",
       code == 0 and abs(m["M1"] - sum(tops) / len(tops)) < 1e-12, f"M1 {m['M1']:.4f}")
 check("real run: pair-mean distance is additive over components (compatible statistics)",
       m["dist_additive_err"] < 1e-9, f"max error {m['dist_additive_err']:.1e}")
+
+print("isolation")
+a2_dirs = sorted(p.name for p in REPO_RUNS.iterdir() if p.name.startswith("a2_"))
+heldout = sorted(str(p.relative_to(HERE)) for p in HERE.rglob("*") if "heldout" in p.name.lower())
+check("no A2 run directory, A2 analysis or held-out result exists under the repository after the tests",
+      not a2_dirs and not heldout, f"{a2_dirs[:3]} {heldout[:3]}")
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)

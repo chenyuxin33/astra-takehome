@@ -1,141 +1,172 @@
-# Q2 Gate A2: mechanism experiment, pre-registration
+# Q2 Gate A2: mechanism experiment, pre-registration (Amendment 1)
 
-This document was written and committed **before any A2 run**. `analyze_a2.py` implements it exactly, including every metric, window, threshold, test and random seed. Any analysis that is not listed here is reported as **exploratory**. The analysis uses validation and fit data only. Held-out data is not read.
+**Status.** Amendment 1 was written and committed **before any A2 run**. It supersedes the version committed in `3009eea`; that text stays in history as `git show 3009eea:q2_backprop_neat/A2_PREREGISTRATION.md`. `analyze_a2.py` implements this document exactly. Any analysis that is not listed here is reported as **exploratory**. Held-out data is used only at Gate C (H3 and H4).
+
+## What Amendment 1 supersedes (from 3009eea)
+
+- **Static arms removed.** SL, SB and SS are gone, and with them the static crash experiment: P4b, every static crash-rate hypothesis, the survivor-conditioned static analyses, and the static branch of the interpretation rule. A2 is now **90 adaptive runs** (3 arms × 3 datasets × 10 seeds), not 180.
+- **Confirmatory families redefined.**
+  - The mechanism family is H1 and H2 on M1, available after A2.
+  - The final-performance family is H3 and H4 on **held-out** accuracy, decided only at Gate C.
+  - Validation accuracy (the former M5) is now an interim descriptive metric. It cannot support or falsify H3 or H4.
+- **Tests change.** Every confirmatory hypothesis directly tests H0: Δ ≤ δ. The old rule (test Δ against 0, then compare the point estimate with δ) is withdrawn.
+- **AS − AB added** as a planned secondary diagnostic. It comes with a destructive-shuffle caveat and a new interpretation table.
+- **Failure policy changed.** A failed or missing cell makes the contrasts it affects inconclusive. The "failed run = dataset minimum" sensitivity analysis is withdrawn, so nothing is imputed.
+- **Wording corrected.** The same validation-selection procedure is applied to every arm, but the size of the selection optimism need not be equal across arms.
+- **Code superseded from `3009eea`:**
+  - the static and 180-run parts of `formal.sh a2` and `analyze_a2.py`;
+  - the A2 use of `audit_run.py --expect-static-crash`. The option stays in `audit_run.py`, but A2 no longer uses it.
+
+**Unchanged:**
+- the shuffled-inheritance implementation (`shuffle.py`, `main.py` at `b0dca18`);
+- seeds 200–209, a200x05, lr 0.1, λ = 0, the 30,000-step budget, the adaptive speciation rule;
+- M1's definition and window;
+- the bootstrap and sign-flip machinery and its seeds;
+- the narrowed generation-0 equality check.
 
 ## Question
 
-A1 showed a Lamarckian advantage over Baldwinian inheritance at a200x05, but only as exploratory evidence (seeds 0–4).
+**Hypothesis:** Lamarckian inheritance helps because refined parameters are written back to the genes they were refined for, which lets useful solutions accumulate across generations.
 
-**Hypothesis (H_align):** writing refined parameters back into the genes they were refined for lets useful solutions accumulate across generations.
+The experiment must separate this from nonspecific effects of write-back: altered weight scale, genome distance, species count, or the adaptive threshold's behaviour.
 
-**Alternatives:**
-- write-back changes how weight distances are distributed, whatever the alignment;
-- the adaptive threshold responds to those distances;
-- selection and topology effects;
-- species fragment under the static threshold.
+The A1 observations (seeds 0–4) formed this hypothesis and are exploratory only. At generations 15–29 they were:
 
-The A1 observations formed the hypothesis and are not counted as evidence for it. They were, at generations 15–29, mean over 5 seeds:
-- **Adaptive threshold:** Lamarckian 7.3 / 5.4 / 3.1, Baldwinian 2.5 / 2.7 / 2.8 (xor / spiral / spiral3).
-- **Homologous-weight distance component:** Lamarckian 0.68 / 0.89 / 0.31, Baldwinian 0.30 / 0.21 / 0.19.
-- **Top-5 new-offspring unrefined fit accuracy:** Lamarckian 0.82 / 0.80 / 0.68, Baldwinian 0.71 / 0.69 / 0.67.
+| | xor | spiral | spiral3 |
+|---|---|---|---|
+| adaptive threshold, Lamarck | 7.3 | 5.4 | 3.1 |
+| adaptive threshold, Baldwin | 2.5 | 2.7 | 2.8 |
+| homologous-weight distance component, Lamarck | 0.68 | 0.89 | 0.31 |
+| homologous-weight distance component, Baldwin | 0.30 | 0.21 | 0.19 |
+| top-5 new-offspring unrefined fit accuracy, Lamarck | 0.82 | 0.80 | 0.68 |
+| top-5 new-offspring unrefined fit accuracy, Baldwin | 0.71 | 0.69 | 0.67 |
 
-Both this metric and the mean over all new offspring were inspected on A1 before M1 was fixed.
+Both this metric and the mean over all new offspring were inspected before M1 was fixed.
 
-## Design: 6 arms × 3 datasets × 10 seeds = 180 runs
+## Design: 3 arms × 3 datasets × 10 seeds = 90 runs
 
-Every arm shares this setup:
-- a200x05: 200 steps × 5 genomes × 30 generations = exactly 30,000 steps;
-- lr 0.1, λ = 0, no connection cap;
-- datasets xor, spiral, spiral3;
-- **seeds 200–209**, never used before (existing runs used 0–4 and 100–101).
+Every arm uses adaptive speciation (band 4–12, ×/÷1.2, T in [0.5, 100]), a200x05 (200 steps × 5 genomes × 30 generations = exactly 30,000 steps), lr 0.1, λ = 0 and no cap. Datasets are xor, spiral and spiral3. Seeds are **200–209**, never used before (existing runs used 0–4 and 100–101).
 
-Commands come from `bash formal.sh a2`. The run ID is `a2_{adapt|static}_{lamarck|baldwin|shuffled}_{dataset}_s{seed}`.
+Commands come from `bash formal.sh a2`. The run ID is `a2_adapt_{lamarck|baldwin|shuffled}_{dataset}_s{seed}`.
 
-| arm | inherit | speciation | fitness evaluated on | written into the genome |
-|---|---|---|---|---|
-| AL / SL | lamarck | adaptive / static (T = 3.0) | θ_used | θ_used |
-| AB / SB | baldwin | adaptive / static | θ_used | nothing |
-| AS / SS | shuffled | adaptive / static | θ_used, unshuffled | refined genomes: a within-group derangement of θ_used; unrefined genomes: nothing |
+| arm | inherit | fitness evaluated on | written into the genome |
+|---|---|---|---|
+| AL | lamarck | θ_used | θ_used |
+| AB | baldwin | θ_used | nothing |
+| AS | shuffled | θ_used, unshuffled | refined genomes: a within-group derangement of θ_used; unrefined genomes: nothing |
 
-**Comparisons each pair supports:**
-- **AL − AB:** the total write-back effect.
-- **AL − AS:** alignment. The selection signal, the refined-value multiset, the number of refined genomes and the budget are held fixed. Shuffling does change homologous-weight distances and therefore speciation, so **AS does not preserve Lamarckian speciation effects**. That confound is measured (P3b, P4a) and attacked through a second channel: the static arms.
-- **Static arms:** the same contrasts with no threshold response, plus the crash outcome.
+**The three paired contrasts:**
+- **AL − AB:** the total effect of aligned write-back, relative to no write-back.
+- **AL − AS:** the incremental effect of keeping the correct parameter-to-gene mapping.
+- **AS − AB:** the effect of write-back once that mapping is destroyed, including any nonspecific or destructive effect of the shuffle.
 
-**The experimental unit is the run.** Runs are paired by (dataset, seed). Generations and genomes are never treated as replicates. All six arms of a (dataset, seed) share the generation-0 population and generation-0 evaluation, and the analysis asserts this.
+AS − AB is needed to read AL − AS. If AS is worse than AB, the shuffle is destructive, and AL − AS may overstate the benefit of alignment.
 
-## Shuffled write-back (`shuffle.py`)
+**Pairing.** The experimental unit is the **run**. Runs are paired by (dataset, seed). Generations and genomes are never treated as replicates.
+
+All three arms of a (dataset, seed) must share the generation-0 population and the pre-inheritance generation-0 evaluation fields:
+- generation, genome ID, refined, steps;
+- genotype hash before evaluation, θ_pre, θ_used;
+- connections, nodes, output activation;
+- fit accuracy and loss before and after refinement;
+- penalty and fitness.
+
+Post-inheritance fields and fields that exist only for the shuffled arm are not compared. A mismatch is an infrastructure failure: the analysis stops.
+
+## Shuffled write-back (`shuffle.py`, unchanged)
 
 For a refined genome:
-- **Groups:** W is the enabled-connection weights in θ. B is the biases of the `eval_order` nodes, hidden and output pooled; they share one gene attribute, the same ±30 bounds and the same additive role.
+- **Groups:** W is the enabled-connection weights in θ. B is the biases of the `eval_order` nodes, hidden and output pooled.
 - **The shuffle:** a uniform derangement in each group, by rejection sampling. A group of size 0 or 1 is left as it is and logged as trivial.
 - **Generator:** `SeedSequence([0x53485546, run_seed, generation, genome_id])`. Neat's `random` and numpy's global state are never touched.
-- **Untouched:** response and time constant are not in θ (fixed at 1.0 by the config, unused by the forward pass), so nothing is done to them. Disabled connections and unreachable nodes are untouched too.
+- **Untouched:** response and time constant are not in θ (fixed at 1.0, unused by the forward pass), so nothing is done to them.
 - **Logged:** the permutations, `positions_moved`, `values_changed`, θ_used values, `theta_inherited` and `fit_acc_inherited`.
 
-## Run metrics (window W = generations 15–29)
+## Metrics (window W = generations 15–29)
 
-- **M1 — inherited pre-refinement performance.** Per generation, take the mean of the 5 highest unrefined fit accuracies among *new* genomes (IDs not evaluated in the previous generation, so elites are excluded). Average it over W. This uses the fit set and unrefined parameters.
-- **M3 — distances.** Over the `speciation.csv` rows in W: the mean of `conn_weight_mean` (pair-mean homologous-weight component) and of `dist_mean` (pair-mean total). These are means only, and additive; the analysis asserts that the total equals the sum of component means. Medians are never mixed with means.
-- **M4 — threshold and crashes.**
-  - Adaptive: the mean committed threshold over W.
-  - Static: whether the run crashed, the crash generation and the maximum species count.
-- **M5 — champion validation accuracy.** This is selection-optimistic, equally in every arm.
+- **M1 — inherited pre-refinement performance.** Per generation, take the mean of the 5 highest unrefined fit accuracies among *new* genomes (IDs not evaluated in the previous generation, so elites are excluded). Average it over W.
+- **Held-out accuracy (Gate C only).** Each run's champion is chosen on validation only (`selection.json`, frozen before Gate C). It is evaluated **once** on the provided held-out split.
+- **Diagnostics,** each a per-run mean over the `speciation.csv` rows in W:
+  - `conn_weight_mean`: the pair-mean homologous-weight component;
+  - `dist_mean`: the pair-mean total genome distance; the analysis asserts it equals the sum of the component means;
+  - committed adaptive threshold;
+  - committed species count.
+
+  Also per run:
+  - champion connection count;
+  - AS only: shuffle manipulation strength (the share of refined-parameter positions moved);
+  - AS only: fit accuracy before minus after the shuffled write-back (θ_used vs `fit_acc_inherited`).
+- **Validation accuracy (interim, descriptive).** The same validation-selection procedure is applied to every arm, but the size of the selection optimism need not be equal across arms.
 
 ## Statistics
 
 - **Contrast A − B:**
-  - per dataset, the mean of the paired differences over complete pairs;
+  - per dataset, the mean of the paired differences;
   - **Δ** = the mean of the three dataset means.
 - **95% CI:** stratified percentile bootstrap (seeds resampled within each dataset), 10,000 draws.
-- **p:** one-sided paired sign-flip test of Δ, 100,000 draws.
+- **Confirmatory test of "Δ > δ"**: a direct test of **H0: Δ ≤ δ**, by a one-sided paired sign-flip test of (differences − δ), 100,000 draws.
 - **Generator:** `SeedSequence([20261102, crc32(name)])`.
 - **Holm correction** within each family.
 - **Decision:**
-  - **Supported:** Holm p < 0.05 and Δ ≥ δ.
-  - **Falsified:** the CI upper bound is below δ.
-  - **Inconclusive:** otherwise.
-- **Per dataset:** Δ_d, sign counts and per-dataset CIs are always reported. "Heterogeneous" is flagged when a dataset's CI excludes 0 on the side opposite to Δ.
+  - **Supported:** the Holm-adjusted p < 0.05, i.e. H0: Δ ≤ δ is rejected.
+  - **Falsified:** the 95% CI upper bound is below δ.
+  - **Inconclusive:** otherwise. A point estimate above δ without enough evidence is **not** supported.
 
-### Family 1 (confirmatory, adaptive regime)
+### Mechanism family (after A2; Holm over H1 and H2)
 
-| | prediction | metric | contrast | δ |
+| | hypothesis | metric | contrast | H0 | meaning if supported |
+|---|---|---|---|---|---|
+| H1 | Δ > 0.02 | M1 | AL − AB | Δ ≤ 0.02 | aligned write-back improves inherited pre-refinement performance |
+| H2 | Δ > 0.02 | M1 | AL − AS | Δ ≤ 0.02 | the accumulated benefit depends on keeping the correct mapping |
+
+### Final-performance family (Gate C only; Holm over H3 and H4)
+
+| | hypothesis | metric | contrast | H0 |
 |---|---|---|---|---|
-| H1 | refined parameters accumulate through inheritance | M1 | AL − AB > 0 | 0.02 |
-| H2 | that accumulation needs the correct parameter-to-gene mapping | M1 | AL − AS > 0 | 0.02 |
-| H3 | alignment improves the outcome | M5 | AL − AS > 0 | 0.02 |
-| H4 | the A1 Lamarckian advantage replicates | M5 | AL − AB > 0 | 0.02 |
+| H3 | Δ > 0.02 | held-out accuracy | AL − AS | Δ ≤ 0.02 |
+| H4 | Δ > 0.02 | held-out accuracy | AL − AB | Δ ≤ 0.02 |
 
-### Family 2 (mechanism and confounds)
+Before Gate C, H3, H4 and every verdict that depends on final performance are reported as **`pending_heldout`**. After held-out results are read, no model, arm, hyperparameter or analysis choice may change.
 
-| | prediction | metric / test | contrast | δ |
-|---|---|---|---|---|
-| P3a | write-back inflates homologous weight distances | M3 `conn_weight_mean`, adaptive | AL − AB > 0 | 0.05 |
-| P4a | the adaptive threshold responds to write-back | M4 threshold | AL − AB > 0 | 0.25 |
-| P4b_1 | static fragmentation: write-back raises the crash rate | exact one-sided McNemar on discordant (dataset, seed) pairs | SL vs SB | – |
-| P4b_2 | shuffling raises it further | as above | SS vs SL | – |
+### Planned secondary analyses (not confirmatory)
 
-- **P4b outcomes:**
-  - **Supported:** Holm p < 0.05.
-  - **Falsified:** the opposite one-sided p < 0.05.
-  - **Not testable:** there are no discordant pairs.
-  - **Inconclusive:** otherwise.
-- **Two-sided estimates, no test:** AS − AL on M3 (both components, both regimes) and on the threshold. These measure the confound left in the alignment test.
-- **Static regime, secondary:** SL − SB and SL − SS on M1 and M5, over **complete pairs only**, labelled **survivor-conditioned**, with n per dataset.
+- **AS − AB** on M1, and on held-out accuracy at Gate C: a paired estimate and 95% CI.
+  - **Destructive caveat:** raised when its point estimate is below 0.
+  - **"Materially worse":** the point estimate is ≤ −0.02, or the CI upper bound is below 0.
+- **P3a and P4a** are retained as secondary tests because they quantify the nonspecific write-back channel. They use the same direct δ-null tests, Holm over the two, and do not enter the verdict.
+  - P3a: AL − AB on homologous-weight distance, δ 0.05.
+  - P4a: AL − AB on the adaptive threshold, δ 0.25.
+- **Diagnostic estimates** (estimate and CI, no test) for AL − AB, AL − AS and AS − AB on every diagnostic and on interim validation accuracy. They quantify residual speciation confounding and destructive-shuffle confounding. The run stays the unit throughout.
 
-### Manipulation checks
+### Interpretation table (applied in this order)
 
-- **Weak manipulation:** the mean fraction of refined-parameter positions moved in AS is below 0.5.
-- **Functionally weak on a dataset:** the mean drop acc(θ_used) − `fit_acc_inherited` on that dataset is below 0.02. This may happen on xor if it is roughly symmetric under x↔y.
+| outcome | condition |
+|---|---|
+| pending final performance | before Gate C: H1/H2 are reported, H3/H4 = `pending_heldout` |
+| A1 advantage not replicated | H4 falsified |
+| strongest support for aligned accumulation | H1, H2, H3 and H4 supported, and AS is not materially worse than AB (on M1 or held-out) |
+| adaptive alignment evidence with a destructive-control caveat | H1 and H2 supported (H3/H4 may be), but AS is materially worse than AB; AL − AS may partly reflect damage done by the shuffle |
+| write-back helps but the mapping is not demonstrated | AL exceeds AB (H1 or H4 supported), but AL does not exceed AS (neither H2 nor H3 supported) |
+| inconclusive | all other cases |
 
-### Interpretation rule
+Every report also states:
+- **Speciation alternatives are not excluded.** Even under adaptive speciation, shuffled inheritance may change genome distances and downstream selection. The measured diagnostics are reported, not assumed away.
+- **When AS is below AB:** the shuffle is destructive, and AL − AS may overstate the benefit of alignment.
 
-- **Alignment supported in both regimes:** H2 and H3 supported, and the static complete-pair estimate SL − SS on M5 is above 0, with at least 5 complete pairs in every dataset.
-- **Alignment supported in the adaptive regime only (threshold-response alternative not excluded):** H2 and H3 supported, but the static condition fails.
-- **Alignment hypothesis rejected:** H3 falsified and H4 supported. The benefit doesn't depend on where the refined values are written.
-- **A1 advantage not replicated:** H4 falsified. The mechanism results are then descriptive only.
-- **Inconclusive:** any other combination.
+## Failures and missing runs
 
-**Caveat, even when alignment is supported:** AS may be hurt by its altered speciation rather than by misalignment as such. The static channel reduces this risk but cannot remove it.
-
-**Descriptive only, never tested:**
-- per-generation trajectories;
-- refinement gain;
-- share of refinement slots that go to carried-over elites;
-- champion connection count.
-
-## Failures, crashes and missing pairs
-
-- **Static spawn-conflict crashes** (`RuntimeError: Configuration conflict: population size …`, exit 1) are outcomes. They are **never rerun or replaced**. Completion rate is reported per arm and dataset.
-- **Adaptive exit 9** (species band unreachable) is also an outcome. The primary analysis uses complete pairs. A sensitivity analysis gives the failed run the lowest M5 observed on its dataset.
-- **Any other failure** in either regime, or a missing run, stops the analysis (`analyze_a2.py --check-results` exits non-zero). It is then investigated as an infrastructure failure under CLAUDE.md.
-- **Checks after the runs:** `audit_run.py --expect-static-crash --prefix a2_` checks every completed run and every crash record.
+- **Inconclusive contrasts.** Any missing run, or any failed run (whatever its exit code), makes every confirmatory contrast involving its arm **inconclusive**.
+- **No imputation.** Nothing is replaced by the lowest observed score or any other made-up value.
+- **Complete-pair estimates** may be reported descriptively, with the number of pairs shown.
+- **No silent reruns.** A failed cell keeps its failure record. Any rerun needs explicit approval, and is allowed only for a documented infrastructure failure, as CLAUDE.md requires.
+- **Never declared successful while incomplete.**
+  - `formal.sh a2` exits non-zero if any run failed or left no result.
+  - `analyze_a2.py --check-results` exits 0 only when all 90 runs completed and generation 0 agrees.
+  - `analyze_a2.py` reports any failed or missing cell under this policy, writes `a2_status: incomplete` and exits non-zero.
 
 ## Gate C
 
-**Proposed:** all completed A2 champions enter the frozen held-out manifest as a separate group, "mechanism (descriptive)". Held-out results for A2 are a transfer check only. The mechanism conclusions above are drawn from validation.
-
-No A2 run competes for the headline Q2 result or for the ≤ 6-connection result. Those selections are frozen at 84ed696. Crashed runs have no champion and are listed as absent.
+All 90 A2 champions (validation-selected, frozen) enter the held-out manifest **as the final-performance family**. Each is evaluated once, and H3, H4 and AS − AB on held-out are decided by `analyze_a2.final_family`. The headline Q2 result and the ≤ 6-connection result stay as frozen at `84ed696`; no A2 run competes for them.
 
 ## Commands
 
@@ -143,6 +174,6 @@ No A2 run competes for the headline Q2 result or for the ≤ 6-connection result
 python analyze_a2.py --check-commands     # before running
 bash formal.sh a2                         # only after explicit approval
 python analyze_a2.py --check-results
-python audit_run.py --expect-static-crash --prefix a2_
+python audit_run.py --prefix a2_
 python analyze_a2.py                      # writes runs/a2_analysis.json
 ```

@@ -1,38 +1,47 @@
-"""Gate A2 mechanism experiment: checks and the pre-registered analysis.
+"""Gate A2 mechanism experiment (amendment 1): checks and the pre-registered analysis.
 
-    python analyze_a2.py --check-commands   # before running: the 180 commands
-    python analyze_a2.py --check-results    # after running: completeness, failures, generation 0
+    python analyze_a2.py --check-commands   # before running: the 90 commands
+    python analyze_a2.py --check-results    # after running: completeness, generation 0
     python analyze_a2.py                    # the pre-registered tables and decisions
 
 Validation and fit data only, read from each run's own artifacts; held-out
-is never read. Every metric, window, threshold, test and random seed below
-is fixed before the runs (A2_PREREGISTRATION.md); anything else reported
-from A2 is exploratory. Exits non-zero if a check fails, a run is missing,
-or a failure is not an expected static-speciation crash.
+is never read here. Every metric, window, threshold, test and random seed
+below is fixed before the runs (A2_PREREGISTRATION.md, amendment 1); any
+other analysis of A2 is exploratory. Exits non-zero unless all 90 runs
+completed and generation 0 agrees across arms.
 
-Arms (a2_<regime>_<strategy>_<dataset>_s<seed>): regime adapt | static,
-strategy lamarck | baldwin | shuffled, datasets xor / spiral / spiral3,
-seeds 200-209, all at a200x05, lr 0.1, lam 0. The run is the experimental
-unit; (dataset, seed) pairs runs across arms.
+Arms (a2_adapt_<strategy>_<dataset>_s<seed>): adaptive speciation with
+lamarck (AL), baldwin (AB) or shuffled (AS) inheritance; datasets xor /
+spiral / spiral3; seeds 200-209; a200x05, lr 0.1, lam 0. The run is the
+experimental unit; (dataset, seed) pairs runs across arms.
 
 Run metrics (generations 15-29 = WINDOW):
   M1  per generation, the mean of the 5 highest unrefined fit accuracies
       among genomes not evaluated in the previous generation (new offspring;
       elites excluded); averaged over WINDOW
-  M3  speciation.csv rows of WINDOW: mean of conn_weight_mean (pair-mean
-      homologous-weight component) and of dist_mean (pair-mean total)
-  M4  adaptive: mean committed threshold over WINDOW; static: crashed,
-      crash generation, maximum species
-  M5  champion validation accuracy (selection.json)
+  diagnostics over the speciation.csv rows of WINDOW: conn_weight_mean
+      (pair-mean homologous-weight component), dist_mean (pair-mean total),
+      committed threshold, committed species count; champion connections;
+      AS only: share of refined parameter positions moved, and fit accuracy
+      of theta_used minus fit accuracy of the theta written back
+  val champion validation accuracy (interim, descriptive only)
 
-Contrast A - B on metric M in one regime: per-dataset mean of the paired
-(same dataset and seed) differences over complete pairs, then the mean of
-the three dataset means (delta). 95% CI: percentile bootstrap resampling
-seeds within each dataset, 10,000 draws. p: one-sided paired sign-flip test
-of delta, 100,000 draws. Generator per contrast:
+Contrast A - B on a metric: per-dataset mean of the paired (same dataset
+and seed) differences, then the mean of the three dataset means (delta).
+95% CI: percentile bootstrap resampling seeds within each dataset, 10,000
+draws. A confirmatory hypothesis "delta > d" is tested directly against
+H0: delta <= d by a one-sided paired sign-flip test of the differences
+minus d (100,000 draws). Generator per contrast:
 SeedSequence([20261102, crc32(contrast name)]). Holm within each family.
-Decision: supported if Holm p < 0.05 and delta >= its threshold; falsified
-if the CI upper bound < the threshold; otherwise inconclusive.
+Decision: supported if the Holm-adjusted p < 0.05; falsified if the CI
+upper bound < d; otherwise inconclusive. A contrast with any missing or
+failed cell in either of its arms is inconclusive (its complete-pair
+estimate is reported, descriptively, with its pair count); nothing is
+imputed.
+
+H3 / H4 (held-out accuracy) are decided only at Gate C, by final_family()
+on the frozen champions' held-out accuracies; until then they are
+pending_heldout.
 """
 
 from __future__ import annotations
@@ -46,7 +55,6 @@ import statistics
 import subprocess
 import sys
 import zlib
-from math import comb
 from pathlib import Path
 
 import numpy as np
@@ -55,44 +63,35 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 RUNS = Path(os.environ.get("Q2_RUNS", HERE / "runs"))   # override for testing only
 
-REGIMES = {"adapt": "adaptive", "static": "static"}
 STRATS = ("lamarck", "baldwin", "shuffled")
+ARM = {"lamarck": "AL", "baldwin": "AB", "shuffled": "AS"}
 DATASETS = ("xor", "spiral", "spiral3")
 SEEDS = range(200, 210)
 WINDOW = range(15, 30)
 TOP = 5
 BOOT, FLIPS, BASE_SEED = 10_000, 100_000, 20261102
 ALPHA = 0.05
-STATIC_CRASH = "RuntimeError: Configuration conflict: population size"
+PENDING = "pending_heldout"
 GEN0 = ("generation", "genome_id", "refined", "steps", "genotype_hash_pre", "theta_pre", "theta_used",
         "conns", "nodes", "output_activation", "fit_acc_pre", "fit_acc_post", "fit_loss_pre",
         "fit_loss_post", "penalty", "fitness")
 
-# family 1 (confirmatory, adaptive regime) and family 2 (mechanism / confounds)
-FAMILY1 = (("H1", "M1", "lamarck", "baldwin", 0.02),
-           ("H2", "M1", "lamarck", "shuffled", 0.02),
-           ("H3", "M5", "lamarck", "shuffled", 0.02),
-           ("H4", "M5", "lamarck", "baldwin", 0.02))
-FAMILY2 = (("P3a", "M3_cw", "lamarck", "baldwin", 0.05),
-           ("P4a", "M4_T", "lamarck", "baldwin", 0.25))
-CRASH_TESTS = (("P4b_1", "lamarck", "baldwin"),       # SL crashes more often than SB
-               ("P4b_2", "shuffled", "lamarck"))      # SS crashes more often than SL
-TWO_SIDED = (("P3b_cw", "M3_cw", "shuffled", "lamarck", "adapt"),
-             ("P3b_dist", "M3_dist", "shuffled", "lamarck", "adapt"),
-             ("P3b_cw_static", "M3_cw", "shuffled", "lamarck", "static"),
-             ("P3b_dist_static", "M3_dist", "shuffled", "lamarck", "static"),
-             ("P4a_shuffled", "M4_T", "shuffled", "lamarck", "adapt"))
-STATIC_SECONDARY = (("M1", "lamarck", "baldwin"), ("M1", "lamarck", "shuffled"),
-                    ("M5", "lamarck", "baldwin"), ("M5", "lamarck", "shuffled"))
+MECHANISM = (("H1", "M1", "lamarck", "baldwin", 0.02),     # aligned write-back raises inherited performance
+             ("H2", "M1", "lamarck", "shuffled", 0.02))    # ... and needs the correct mapping
+FINAL = (("H3", "heldout", "lamarck", "shuffled", 0.02),
+         ("H4", "heldout", "lamarck", "baldwin", 0.02))
+SECONDARY_TESTS = (("P3a", "cw", "lamarck", "baldwin", 0.05),   # write-back inflates homologous distance
+                   ("P4a", "T", "lamarck", "baldwin", 0.25))    # the adaptive threshold responds
+CONTRASTS = (("lamarck", "baldwin"), ("lamarck", "shuffled"), ("shuffled", "baldwin"))
+DIAGNOSTICS = ("cw", "dist", "T", "species", "conns")
 
 
-def run_id(tag, strat, ds, seed):
-    return f"a2_{tag}_{strat}_{ds}_s{seed}"
+def run_id(strat, ds, seed):
+    return f"a2_adapt_{strat}_{ds}_s{seed}"
 
 
 def all_ids():
-    return [(tag, strat, ds, seed, run_id(tag, strat, ds, seed))
-            for ds in DATASETS for seed in SEEDS for tag in REGIMES for strat in STRATS]
+    return [(strat, ds, seed, run_id(strat, ds, seed)) for ds in DATASETS for seed in SEEDS for strat in STRATS]
 
 
 def evaluations(d):
@@ -111,32 +110,29 @@ def check_commands() -> int:
     dry = subprocess.run(["bash", "formal.sh", "a2"], cwd=HERE, capture_output=True, text=True,
                          env={**os.environ, "DRY": "1"}).stdout.splitlines()
     cmds = [vars(M.parse_args(shlex.split(l.split("main.py ", 1)[1]))) for l in dry if "main.py " in l]
-    want = {r[4] for r in all_ids()}
+    want = {r[3] for r in all_ids()}
     got = [c["run_id"] for c in cmds]
     bad = []
     for c in cmds:
-        tag, strat, ds, seed = c["run_id"].split("_")[1], c["inherit"], c["dataset"], c["seed"]
+        strat, ds, seed = c["inherit"], c["dataset"], c["seed"]
         ref = json.loads((RUNS / f"a1_a200x05_{'lamarck' if strat == 'shuffled' else strat}_{ds}_s0"
                           / "args.json").read_text())
-        allowed = {"run_id", "seed", "inherit", "speciation", "quiet"}
+        allowed = {"run_id", "seed", "inherit", "quiet"}
         diff = sorted(k for k in c if k not in allowed and _norm(c[k]) != _norm(ref.get(k)))
-        if diff or c["speciation"] != REGIMES.get(tag) or c["run_id"] != run_id(tag, strat, ds, seed):
+        if diff or c["speciation"] != "adaptive" or c["run_id"] != run_id(strat, ds, seed):
             bad.append((c["run_id"], diff))
-    used = set()
-    for f in RUNS.glob("*/args.json"):
-        if not f.parent.name.startswith("a2_"):
-            used.add(json.loads(f.read_text())["seed"])
+    used = {json.loads(f.read_text())["seed"] for f in RUNS.glob("*/args.json")
+            if not f.parent.name.startswith("a2_")}
     exist = [i for i in want if (RUNS / i).exists() or (RUNS / f"{i}.log").exists()]
-    per_arm = {(t, s): sum(1 for c in cmds if c["run_id"].startswith(f"a2_{t}_{s}_")) for t in REGIMES
-               for s in STRATS}
-    print(f"{len(cmds)} A2 commands; per arm {sorted(set(per_arm.values()))}")
-    print(f"commands == the 180 pre-registered run ids: {sorted(got) == sorted(want) and len(got) == 180}")
-    print(f"differences from the A1 a200x05 arguments beyond run id / seed / inherit / speciation: "
-          f"{bad or 'none'}")
+    per_arm = {s: sum(c["inherit"] == s for c in cmds) for s in STRATS}
+    static = [c["run_id"] for c in cmds if c["speciation"] != "adaptive" or "static" in c["run_id"]]
+    print(f"{len(cmds)} A2 commands; per arm {per_arm}; non-adaptive or static: {static or 'none'}")
+    print(f"commands == the 90 pre-registered adaptive run ids: {sorted(got) == sorted(want) and len(got) == 90}")
+    print(f"differences from the A1 a200x05 arguments beyond run id / seed / inherit: {bad or 'none'}")
     print(f"seeds 200-209 used by an earlier run: {sorted(used & set(SEEDS)) or 'none'}")
     print(f"A2 run directories or logs already present: {len(exist)}")
-    ok = (sorted(got) == sorted(want) and len(got) == 180 and set(per_arm.values()) == {30}
-          and not bad and not used & set(SEEDS) and not exist)
+    ok = (sorted(got) == sorted(want) and len(got) == 90 and set(per_arm.values()) == {30}
+          and not static and not bad and not used & set(SEEDS) and not exist)
     return 0 if ok else 1
 
 
@@ -144,90 +140,74 @@ def _norm(v):
     return list(v) if isinstance(v, tuple) else v
 
 
-def classify(d, tag):
-    """ok | static_crash | adaptive_band | missing | unexpected:<reason>."""
+def classify(d):
+    """ok | missing | failed: exit <code>: <reason>."""
     if not (d / "args.json").exists() or not Path(f"{d}.log").exists():
         return "missing"
-    if (d / "selection.json").exists() and not (d / "failure.json").exists():
-        return "ok"
-    if not (d / "failure.json").exists():
-        return "missing"
-    fail = json.loads((d / "failure.json").read_text())
-    if (tag == "static" and fail.get("exit_code") == 1 and fail.get("reason", "").startswith(STATIC_CRASH)
-            and not (d / "selection.json").exists()):
-        return "static_crash"
-    if tag == "adapt" and fail.get("exit_code") == 9:
-        return "adaptive_band"
-    return f"unexpected: exit {fail.get('exit_code')}: {fail.get('reason', '')[:80]}"
+    if (d / "failure.json").exists():
+        fail = json.loads((d / "failure.json").read_text())
+        return f"failed: exit {fail.get('exit_code')}: {fail.get('reason', '')[:80]}"
+    return "ok" if (d / "selection.json").exists() else "missing"
 
 
-def check_results(quiet=False) -> tuple[int, dict]:
-    status = {}
-    for tag, strat, ds, seed, rid in all_ids():
-        status[(tag, strat, ds, seed)] = classify(RUNS / rid, tag)
-    counts = {}
-    for k, v in status.items():
-        counts[v if not v.startswith("unexpected") else "unexpected"] = \
-            counts.get(v if not v.startswith("unexpected") else "unexpected", 0) + 1
-    gen0_bad = []
+def gen0_mismatches(status):
+    bad = []
     for ds in DATASETS:
         for seed in SEEDS:
             rows = []
-            for tag in REGIMES:
-                for strat in STRATS:
-                    d = RUNS / run_id(tag, strat, ds, seed)
-                    if status[(tag, strat, ds, seed)] != "missing" and (d / "evaluations.jsonl.gz").exists():
-                        rows.append(tuple(tuple(e[f] for f in GEN0) for e in evaluations(d)
-                                          if e["generation"] == 0))
+            for strat in STRATS:
+                d = RUNS / run_id(strat, ds, seed)
+                if status[(strat, ds, seed)] != "missing" and (d / "evaluations.jsonl.gz").exists():
+                    rows.append(tuple(tuple(e[f] for f in GEN0) for e in evaluations(d) if e["generation"] == 0))
             if len(set(rows)) > 1 or any(len(r) == 0 for r in rows):
-                gen0_bad.append((ds, seed))
+                bad.append((ds, seed))
+    return bad
+
+
+def check_results(quiet=False):
+    """(exit code, status, generation-0 mismatches). Exit 0 only if all 90
+    runs completed and generation 0 agrees across arms."""
+    status = {(s, ds, seed): classify(RUNS / rid) for s, ds, seed, rid in all_ids()}
+    gen0 = gen0_mismatches(status)
+    not_ok = {k: v for k, v in status.items() if v != "ok"}
     if not quiet:
-        print(f"run status: {counts}")
-        for k, v in sorted(status.items()):
-            if v not in ("ok", "static_crash"):
-                print(f"  {run_id(*k)}: {v}")
-        print(f"generation 0 identical across the six arms of every (dataset, seed): {not gen0_bad}"
-              + (f" — differs for {gen0_bad}" if gen0_bad else ""))
-    bad = any(v == "missing" or v.startswith("unexpected") for v in status.values()) or gen0_bad
-    return (1 if bad else 0), status
+        print(f"run status: {sum(v == 'ok' for v in status.values())}/90 completed, "
+              f"{sum(v.startswith('failed') for v in status.values())} failed, "
+              f"{sum(v == 'missing' for v in status.values())} missing")
+        for k, v in sorted(not_ok.items()):
+            print(f"  {run_id(*k)}: {v}  -> contrasts involving {ARM[k[0]]} are inconclusive; "
+                  f"kept as is, no rerun without approval")
+        print(f"generation 0 identical across AL, AB and AS for every (dataset, seed): {not gen0}"
+              + (f" — differs for {gen0}" if gen0 else ""))
+        if not_ok:
+            print("A2 INCOMPLETE under the failure policy (A2_PREREGISTRATION.md)")
+    return (1 if not_ok or gen0 else 0), status, gen0
 
 
 # ------------------------------------------------------------------ metrics
-def run_metrics(d, tag, state) -> dict:
-    """Every pre-registered run metric that the run's state allows."""
+def run_metrics(d, state) -> dict:
     out = {"status": state}
-    ev = evaluations(d) if (d / "evaluations.jsonl.gz").exists() else []
-    rows = speciation_rows(d) if (d / "speciation.csv").exists() else []
+    if state != "ok":
+        return out
+    ev, rows = evaluations(d), speciation_rows(d)
     by_gen = {}
     for e in ev:
         by_gen.setdefault(e["generation"], []).append(e)
-    gens = sorted(by_gen)
-    out["generations"] = len(gens)
-    out["max_species"] = max((int(r["species"]) for r in rows), default=None)
-    if tag == "static":
-        out["crashed"] = state == "static_crash"
-        out["crash_generation"] = gens[-1] if state == "static_crash" and gens else None
-    if state != "ok":
-        return out
-    prev, top, gain, carried = set(), [], [], []
-    for g in gens:
-        ids = {e["genome_id"] for e in by_gen[g]}
+    prev, top = set(), []
+    for g in sorted(by_gen):
         if g in WINDOW:
             new = sorted((e["fit_acc_pre"] for e in by_gen[g] if e["genome_id"] not in prev), reverse=True)
             top.append(statistics.mean(new[:TOP]))
-            ref = [e for e in by_gen[g] if e["refined"]]
-            gain.append(statistics.mean(e["fit_acc_post"] - e["fit_acc_pre"] for e in ref))
-            carried.append(sum(e["genome_id"] in prev for e in ref) / len(ref))
-        prev = ids
+        prev = {e["genome_id"] for e in by_gen[g]}
     win = [r for r in rows if int(r["generation"]) in WINDOW]
     sel = json.loads((d / "selection.json").read_text())["champion"]
     out.update(M1=statistics.mean(top),
-               M3_cw=statistics.mean(float(r["conn_weight_mean"]) for r in win),
-               M3_dist=statistics.mean(float(r["dist_mean"]) for r in win),
-               M4_T=statistics.mean(float(r["threshold"]) for r in win),
-               M5=sel["val_acc"], champion_conns=sel["conns"],
-               refine_gain=statistics.mean(gain), refined_slots_carried=statistics.mean(carried))
-    comps = [c for c in rows[0] if c.endswith("_mean") and c not in ("dist_mean", "mean_abs_w")]
+               cw=statistics.mean(float(r["conn_weight_mean"]) for r in win),
+               dist=statistics.mean(float(r["dist_mean"]) for r in win),
+               T=statistics.mean(float(r["threshold"]) for r in win),
+               species=statistics.mean(int(r["species"]) for r in win),
+               conns=sel["conns"], val=sel["val_acc"])
+    comps = [c for c in rows[0] if c.endswith("_mean") and c != "dist_mean"]
     out["dist_additive_err"] = max(abs(float(r["dist_mean"]) - sum(float(r[c]) for c in comps)) for r in rows)
     refined = [e for e in ev if e["refined"]]
     if refined and "shuffle" in refined[0]:
@@ -238,37 +218,27 @@ def run_metrics(d, tag, state) -> dict:
 
 
 def collect(status) -> dict:
-    return {k: run_metrics(RUNS / run_id(*k), k[0], v) for k, v in status.items()}
+    return {k: run_metrics(RUNS / run_id(*k), v) for k, v in status.items()}
 
 
 # ------------------------------------------------------------------ statistics
-def pair_diffs(metrics, metric, a, b, tag, fill=None):
-    """dataset -> paired differences A - B over complete pairs (fill: value
-    for a run whose metric is missing, used only by the sensitivity analysis)."""
-    out = {}
-    for ds in DATASETS:
-        d = []
-        for seed in SEEDS:
-            va = metrics[(tag, a, ds, seed)].get(metric)
-            vb = metrics[(tag, b, ds, seed)].get(metric)
-            if fill is not None:
-                va = fill[ds] if va is None else va
-                vb = fill[ds] if vb is None else vb
-            if va is not None and vb is not None:
-                d.append(va - vb)
-        out[ds] = np.array(d, dtype=float)
-    return out
+def pair_diffs(values, a, b):
+    """dataset -> differences A - B over complete pairs; values: (strat, ds, seed) -> float | None."""
+    return {ds: np.array([values[(a, ds, s)] - values[(b, ds, s)] for s in SEEDS
+                          if values.get((a, ds, s)) is not None and values.get((b, ds, s)) is not None],
+                         dtype=float) for ds in DATASETS}
 
 
-def contrast(name, diffs):
-    """delta, 95% bootstrap CI, one-sided sign-flip p, per-dataset results."""
-    present = [ds for ds in DATASETS if len(diffs[ds])]
+def estimate(name, diffs, null=None):
+    """delta and 95% bootstrap CI; with null = d, also the one-sided sign-flip
+    p-value of H0: delta <= d (computed on the differences minus d)."""
+    n = {ds: len(diffs[ds]) for ds in DATASETS}
+    present = [ds for ds in DATASETS if n[ds]]
     if not present:
-        return {"name": name, "delta": None, "ci": None, "p_one_sided": 1.0, "per_dataset": {},
-                "n": {ds: 0 for ds in DATASETS}}
+        return {"name": name, "delta": None, "ci": None, "p_one_sided": 1.0, "n": n, "per_dataset": {}}
     rng = np.random.default_rng(np.random.SeedSequence([BASE_SEED, zlib.crc32(name.encode())]))
     delta = float(np.mean([diffs[ds].mean() for ds in present]))
-    boots, flips, per = [], [], {}
+    boots, per = [], {}
     for ds in present:
         d = diffs[ds]
         bm = d[rng.integers(0, len(d), size=(BOOT, len(d)))].mean(axis=1)
@@ -276,63 +246,142 @@ def contrast(name, diffs):
         per[ds] = {"delta": float(d.mean()), "n": len(d), "positive": int(np.sum(d > 0)),
                    "negative": int(np.sum(d < 0)),
                    "ci": [float(np.quantile(bm, 0.025)), float(np.quantile(bm, 0.975))]}
-    for ds in present:
-        d = diffs[ds]
-        flips.append((d * rng.choice([-1.0, 1.0], size=(FLIPS, len(d)))).mean(axis=1))
     boot = np.mean(boots, axis=0)
-    null = np.mean(flips, axis=0)
-    p = float((1 + np.sum(null >= delta - 1e-12)) / (1 + FLIPS))
-    return {"name": name, "delta": delta, "ci": [float(np.quantile(boot, 0.025)),
-                                                  float(np.quantile(boot, 0.975))],
-            "p_one_sided": p, "per_dataset": per, "n": {ds: len(diffs[ds]) for ds in DATASETS}}
+    out = {"name": name, "delta": delta, "ci": [float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))],
+           "n": n, "per_dataset": per}
+    if null is not None:
+        shifted = {ds: diffs[ds] - null for ds in present}
+        obs = float(np.mean([shifted[ds].mean() for ds in present]))
+        flips = np.mean([(shifted[ds] * rng.choice([-1.0, 1.0], size=(FLIPS, len(shifted[ds])))).mean(axis=1)
+                         for ds in present], axis=0)
+        out["null"] = null
+        out["p_one_sided"] = float((1 + np.sum(flips >= obs - 1e-12)) / (1 + FLIPS))
+    return out
 
 
-def holm(results):
-    order = sorted(range(len(results)), key=lambda i: results[i]["p_one_sided"])
+def holm(rs):
+    order = sorted(range(len(rs)), key=lambda i: rs[i]["p_one_sided"])
     running = 0.0
     for rank, i in enumerate(order):
-        running = max(running, min(1.0, (len(results) - rank) * results[i]["p_one_sided"]))
-        results[i]["p_holm"] = running
-    return results
+        running = max(running, min(1.0, (len(rs) - rank) * rs[i]["p_one_sided"]))
+        rs[i]["p_holm"] = running
+    return rs
 
 
-def decide(r, delta_min):
+def decide(r, complete):
+    if not complete:
+        return "inconclusive (incomplete: a cell is missing or failed)"
     if r["delta"] is None:
-        return "not testable"
-    if r["p_holm"] < ALPHA and r["delta"] >= delta_min:
+        return "inconclusive"
+    if r["p_holm"] < ALPHA:
         return "supported"
-    if r["ci"][1] < delta_min:
+    if r["ci"][1] < r["null"]:
         return "falsified"
     return "inconclusive"
 
 
-def heterogeneous(r):
-    return any((v["ci"][0] > 0 and r["delta"] < 0) or (v["ci"][1] < 0 and r["delta"] > 0)
-               for v in r.get("per_dataset", {}).values())
+def complete_arms(status):
+    return {s: all(status[(s, ds, seed)] == "ok" for ds in DATASETS for seed in SEEDS) for s in STRATS}
 
 
-def mcnemar(metrics, a, b):
-    """Exact one-sided McNemar: static arm A crashes more often than B."""
-    pa = [(metrics[("static", a, ds, s)].get("crashed"), metrics[("static", b, ds, s)].get("crashed"))
-          for ds in DATASETS for s in SEEDS]
-    nb = sum(1 for x, y in pa if x and not y)
-    nc = sum(1 for x, y in pa if y and not x)
-    n = nb + nc
-    if n == 0:
-        return {"a_only": 0, "b_only": 0, "p_one_sided": 1.0, "p_opposite": 1.0, "testable": False}
-    tail = lambda k: sum(comb(n, i) for i in range(k, n + 1)) / 2 ** n   # noqa: E731
-    return {"a_only": nb, "b_only": nc, "p_one_sided": tail(nb), "p_opposite": tail(nc), "testable": True}
+def family(spec, values, complete):
+    """A Holm family of direct delta-null tests. values: metric -> (strat, ds, seed) -> float."""
+    rs = holm([{**estimate(h, pair_diffs(values[m], a, b), null=d), "metric": m, "a": a, "b": b}
+               for h, m, a, b, d in spec])
+    for r in rs:
+        r["complete"] = complete[r["a"]] and complete[r["b"]]
+        r["decision"] = decide(r, r["complete"])
+    return rs
 
 
-# ------------------------------------------------------------------ report
+def destructive(r, delta_min=0.02):
+    """AS - AB result -> (caveat: point estimate below 0, materially worse:
+    estimate <= -0.02 or the CI upper bound < 0)."""
+    if r is None or r["delta"] is None:
+        return False, False
+    return r["delta"] < 0, r["delta"] <= -delta_min or r["ci"][1] < 0
+
+
+def final_family(heldout, status):
+    """H3 / H4 and AS - AB on held-out accuracy. Called only at Gate C with
+    heldout: (strat, ds, seed) -> held-out accuracy of the frozen champion."""
+    res = family(FINAL, {"heldout": heldout}, complete_arms(status))
+    as_ab = estimate("AS-AB heldout", pair_diffs(heldout, "shuffled", "baldwin"))
+    return res, as_ab
+
+
+def verdict(dec, flags_m1, flags_final=None):
+    """The pre-registered interpretation table. dec: hypothesis -> decision
+    (H3 / H4 = pending_heldout before Gate C); flags: (caveat, materially worse)."""
+    sup = {h: v == "supported" for h, v in dec.items()}
+    caveat = flags_m1[0] or bool(flags_final and flags_final[0])
+    worse = flags_m1[1] or bool(flags_final and flags_final[1])
+    if dec["H3"] == PENDING or dec["H4"] == PENDING:
+        v = (f"pending final performance: mechanism family available (H1 {dec['H1']}, H2 {dec['H2']}); "
+             f"H3 / H4 await Gate C")
+    elif dec["H4"] == "falsified":
+        v = "A1 advantage not replicated (H4 falsified)"
+    elif all(sup[h] for h in ("H1", "H2", "H3", "H4")) and not worse:
+        v = "strongest support for aligned accumulation"
+    elif sup["H1"] and sup["H2"] and worse:
+        v = ("adaptive alignment evidence with a destructive-control caveat: AS is materially worse than AB, "
+             "so AL - AS may partly reflect damage caused by shuffling")
+    elif (sup["H1"] or sup["H4"]) and not sup["H2"] and not sup["H3"]:
+        v = "write-back helps but the parameter-to-gene mapping is not demonstrated"
+    else:
+        v = "inconclusive"
+    notes = []
+    if caveat:
+        notes.append("AS performs worse than AB: the shuffle is destructive and AL - AS may overstate the "
+                     "benefit of alignment")
+    notes.append("speciation alternatives are not excluded: shuffled inheritance may alter genome distances "
+                 "and downstream selection even under adaptive speciation (see the diagnostics)")
+    return v, notes
+
+
+# ------------------------------------------------------------------ analysis
+def analyse(metrics, status) -> dict:
+    bad_add = [run_id(*k) for k, m in metrics.items() if m.get("dist_additive_err", 0) > 1e-9]
+    if bad_add:
+        raise SystemExit(f"dist_mean != sum of component means in {bad_add[:3]}")
+    complete = complete_arms(status)
+    values = {m: {k: v.get(m) for k, v in metrics.items()}
+              for m in ("M1", "val", "moved_fraction", "acc_drop", *DIAGNOSTICS)}
+    out = {"window": [WINDOW.start, WINDOW.stop - 1], "seeds": list(SEEDS),
+           "incomplete_cells": {run_id(*k): v for k, v in status.items() if v != "ok"},
+           "complete_arms": complete}
+    out["mechanism"] = family(MECHANISM, values, complete)
+    out["final"] = [{"name": h, "metric": m, "a": a, "b": b, "null": d, "decision": PENDING}
+                    for h, m, a, b, d in FINAL]
+    as_ab = estimate("AS-AB M1", pair_diffs(values["M1"], "shuffled", "baldwin"))
+    as_ab["complete"] = complete["shuffled"] and complete["baldwin"]
+    out["as_minus_ab"] = {"M1": as_ab, "heldout": PENDING}
+    out["secondary_tests"] = family(SECONDARY_TESTS, values, complete)
+    out["diagnostic_contrasts"] = {
+        m: [estimate(f"{ARM[a]}-{ARM[b]} {m}", pair_diffs(values[m], a, b)) | {"a": a, "b": b}
+            for a, b in CONTRASTS] for m in (*DIAGNOSTICS, "val")}
+    out["manipulation"] = {}
+    for x in ("moved_fraction", "acc_drop"):
+        per = {}
+        for ds in DATASETS:
+            v = [values[x][("shuffled", ds, s)] for s in SEEDS if values[x].get(("shuffled", ds, s)) is not None]
+            per[ds] = statistics.mean(v) if v else None
+        out["manipulation"][x] = per
+    flags = destructive(as_ab)
+    out["destructive_caveat_M1"], out["materially_worse_M1"] = flags
+    dec = {r["name"]: r["decision"] for r in out["mechanism"]} | {r["name"]: r["decision"] for r in out["final"]}
+    out["verdict"], out["notes"] = verdict(dec, flags)
+    return out
+
+
 def fmt(r):
     if r.get("delta") is None:
         return "no complete pairs"
-    return (f"delta {r['delta']:+.4f}  95% CI [{r['ci'][0]:+.4f}, {r['ci'][1]:+.4f}]  "
-            + (f"p {r['p_one_sided']:.4f}  " if "p_one_sided" in r else "")
-            + (f"Holm p {r['p_holm']:.4f}  " if "p_holm" in r else "")
-            + "per dataset " + ", ".join(f"{ds} {v['delta']:+.3f} ({v['positive']}+/{v['negative']}-, n {v['n']})"
-                                         for ds, v in r["per_dataset"].items()))
+    return (f"delta {r['delta']:+.4f}  95% CI [{r['ci'][0]:+.4f}, {r['ci'][1]:+.4f}]"
+            + (f"  p(H0: delta <= {r['null']}) {r['p_one_sided']:.4f}" if "null" in r else "")
+            + (f"  Holm {r['p_holm']:.4f}" if "p_holm" in r else "")
+            + "  per dataset " + ", ".join(f"{ds} {v['delta']:+.3f} ({v['positive']}+/{v['negative']}-, n {v['n']})"
+                                           for ds, v in r["per_dataset"].items()))
 
 
 def ms(v):
@@ -342,133 +391,65 @@ def ms(v):
     return f"{statistics.mean(v):.3f} ± {statistics.stdev(v):.3f}" if len(v) > 1 else f"{v[0]:.3f}"
 
 
-def analyse(metrics, status) -> dict:
-    out = {"window": [WINDOW.start, WINDOW.stop - 1], "seeds": list(SEEDS)}
-    bad_add = [run_id(*k) for k, m in metrics.items() if m.get("dist_additive_err", 0) > 1e-9]
-    if bad_add:
-        raise SystemExit(f"dist_mean != sum of component means in {bad_add[:3]}")
-
-    fam1 = holm([{**contrast(h, pair_diffs(metrics, m, a, b, "adapt")), "metric": m, "a": a, "b": b,
-                  "threshold": t} for h, m, a, b, t in FAMILY1])
-    fam2 = [{**contrast(h, pair_diffs(metrics, m, a, b, "adapt")), "metric": m, "a": a, "b": b,
-             "threshold": t} for h, m, a, b, t in FAMILY2]
-    crash = [{"name": n, "a": a, "b": b, **mcnemar(metrics, a, b)} for n, a, b in CRASH_TESTS]
-    fam2_all = holm(fam2 + crash)
-    for r in fam1 + fam2:
-        r["decision"] = decide(r, r["threshold"])
-        r["heterogeneous"] = r["delta"] is not None and heterogeneous(r)
-    for r in crash:
-        r["decision"] = ("not testable: no discordant pairs" if not r["testable"] else
-                         "supported" if r["p_holm"] < ALPHA else
-                         "falsified (opposite direction)" if r["p_opposite"] < ALPHA else "inconclusive")
-    out["family1"], out["family2"] = fam1, fam2_all
-    out["two_sided"] = [{**contrast(n, pair_diffs(metrics, m, a, b, t)), "metric": m, "a": a, "b": b,
-                         "regime": t} for n, m, a, b, t in TWO_SIDED]
-    out["static_survivor_conditioned"] = [
-        {**contrast(f"static_{m}_{a}_{b}", pair_diffs(metrics, m, a, b, "static")), "metric": m, "a": a, "b": b}
-        for m, a, b in STATIC_SECONDARY]
-
-    adaptive_fail = [k for k, v in status.items() if k[0] == "adapt" and v != "ok"]
-    if adaptive_fail:
-        fill = {ds: min(m["M5"] for k, m in metrics.items() if k[2] == ds and m.get("M5") is not None)
-                for ds in DATASETS}
-        out["sensitivity_failed_adaptive_as_worst"] = [
-            {**contrast(f"sens_{h}", pair_diffs(metrics, m, a, b, "adapt", fill)), "metric": m}
-            for h, m, a, b, _ in FAMILY1 if m == "M5"]
-    out["adaptive_failures"] = [run_id(*k) for k in adaptive_fail]
-
-    s_runs = [m for k, m in metrics.items() if k[0] == "adapt" and k[1] == "shuffled" and "moved_fraction" in m]
-    moved = statistics.mean(m["moved_fraction"] for m in s_runs) if s_runs else None
-    drop = {ds: statistics.mean(m["acc_drop"] for k, m in metrics.items()
-                                if k[:3] == ("adapt", "shuffled", ds) and "acc_drop" in m)
-            for ds in DATASETS if any(k[:3] == ("adapt", "shuffled", ds) and "acc_drop" in m
-                                      for k, m in metrics.items())}
-    out["manipulation"] = {"moved_fraction": moved, "weak": moved is not None and moved < 0.5,
-                           "acc_drop": drop, "functionally_weak": [ds for ds, v in drop.items() if v < 0.02]}
-
-    h = {r["name"]: r["decision"] for r in fam1}
-    st = next(r for r in out["static_survivor_conditioned"] if r["metric"] == "M5" and r["b"] == "shuffled")
-    static_ok = st["delta"] is not None and min(st["n"].values()) >= 5
-    if h["H4"] == "falsified":
-        verdict = "A1 Lamarckian advantage not replicated on fresh seeds; mechanism results descriptive"
-    elif h["H2"] == "supported" and h["H3"] == "supported":
-        verdict = ("alignment supported in both regimes" if static_ok and st["delta"] > 0 else
-                   "alignment supported in the adaptive regime only; threshold-response alternative "
-                   "not excluded")
-    elif h["H3"] == "falsified" and h["H4"] == "supported":
-        verdict = ("alignment hypothesis rejected: the Lamarckian benefit does not depend on writing "
-                   "refined values back to the genes they were refined for")
-    else:
-        verdict = "inconclusive"
-    out["verdict"] = verdict
-    return out
-
-
-def print_report(metrics, status, res):
-    print("per arm (mean ± sd over seeds 200-209; generations 15-29 unless noted)\n")
-    for tag in REGIMES:
-        for ds in DATASETS:
-            for strat in STRATS:
-                ms_ = [metrics[(tag, strat, ds, s)] for s in SEEDS]
-                ok = [m for m in ms_ if m["status"] == "ok"]
-                crashed = sum(m["status"] == "static_crash" for m in ms_)
-                label = " (survivor-conditioned)" if tag == "static" and crashed else ""
-                print(f"  {tag:6} {ds:7} {strat:8} complete {len(ok):2}/10 crashed {crashed:2} | "
-                      f"M1 {ms([m.get('M1') for m in ok])} | cw {ms([m.get('M3_cw') for m in ok])} | "
-                      f"dist {ms([m.get('M3_dist') for m in ok])} | T {ms([m.get('M4_T') for m in ok])} | "
-                      f"val {ms([m.get('M5') for m in ok])}{label}")
-    print("\nfamily 1 (confirmatory, adaptive, Holm over H1-H4)")
-    for r in res["family1"]:
-        print(f"  {r['name']} {r['metric']} {r['a']} - {r['b']} (threshold {r['threshold']}): "
-              f"{r['decision']}{' [heterogeneous]' if r['heterogeneous'] else ''}\n      {fmt(r)}")
-    print("\nfamily 2 (mechanism / confounds, Holm over P3a, P4a, P4b)")
-    for r in res["family2"]:
-        if "a_only" in r:
-            print(f"  {r['name']} static crashes {r['a']} vs {r['b']}: {r['decision']} — "
-                  f"{r['a_only']} pairs only {r['a']}, {r['b_only']} only {r['b']}, "
-                  f"p {r['p_one_sided']:.4f}, Holm p {r['p_holm']:.4f}")
-        else:
-            print(f"  {r['name']} {r['metric']} {r['a']} - {r['b']} (threshold {r['threshold']}): "
-                  f"{r['decision']}\n      {fmt(r)}")
-    print("\ntwo-sided estimates (no test)")
-    for r in res["two_sided"]:
-        print(f"  {r['name']} {r['metric']} {r['a']} - {r['b']} ({r['regime']}): {fmt(r)}")
-    print("\nstatic regime, complete pairs only — SURVIVOR-CONDITIONED, secondary")
-    for r in res["static_survivor_conditioned"]:
-        print(f"  {r['metric']} {r['a']} - {r['b']}: {fmt(r)}")
-    if "sensitivity_failed_adaptive_as_worst" in res:
-        print(f"\nadaptive failures {res['adaptive_failures']}; sensitivity (failed run = dataset minimum):")
-        for r in res["sensitivity_failed_adaptive_as_worst"]:
+def print_report(metrics, res):
+    print("per arm, mean ± sd over complete runs (seeds 200-209; generations 15-29 unless noted)\n")
+    for ds in DATASETS:
+        for strat in STRATS:
+            ok = [metrics[(strat, ds, s)] for s in SEEDS if metrics[(strat, ds, s)]["status"] == "ok"]
+            print(f"  {ds:7} {ARM[strat]} complete {len(ok):2}/10 | M1 {ms([m['M1'] for m in ok])} | "
+                  f"cw {ms([m['cw'] for m in ok])} | dist {ms([m['dist'] for m in ok])} | "
+                  f"T {ms([m['T'] for m in ok])} | species {ms([m['species'] for m in ok])} | "
+                  f"conns {ms([m['conns'] for m in ok])} | val (interim) {ms([m['val'] for m in ok])}")
+    print("\nmechanism family (Holm over H1, H2; H0: delta <= 0.02)")
+    for r in res["mechanism"]:
+        print(f"  {r['name']} M1 {ARM[r['a']]} - {ARM[r['b']]}: {r['decision']}\n      {fmt(r)}")
+    print("\nfinal-performance family (Holm over H3, H4; held-out accuracy; Gate C only)")
+    for r in res["final"]:
+        print(f"  {r['name']} {ARM[r['a']]} - {ARM[r['b']]}: {r['decision']}")
+    print(f"\nsecondary: AS - AB on M1{'' if res['as_minus_ab']['M1']['complete'] else ' (incomplete)'}: "
+          f"{fmt(res['as_minus_ab']['M1'])}; on held-out: {res['as_minus_ab']['heldout']}")
+    print("secondary tests (Holm over P3a, P4a; not part of the verdict)")
+    for r in res["secondary_tests"]:
+        print(f"  {r['name']} {r['metric']} {ARM[r['a']]} - {ARM[r['b']]}: {r['decision']}\n      {fmt(r)}")
+    print("\ndiagnostic paired contrasts (estimates only; 'val' is interim validation and cannot decide H3 / H4)")
+    for m, rs in res["diagnostic_contrasts"].items():
+        for r in rs:
             print(f"  {r['name']}: {fmt(r)}")
     man = res["manipulation"]
-    print(f"\nmanipulation: {man['moved_fraction']:.1%} of refined parameters moved"
-          f"{' (WEAK)' if man['weak'] else ''}; fit-accuracy drop of the written theta "
-          + ", ".join(f"{ds} {v:+.3f}" for ds, v in man["acc_drop"].items())
-          + (f"; functionally weak on {man['functionally_weak']}" if man["functionally_weak"] else ""))
-    print(f"\nverdict (pre-registered rule): {res['verdict']}")
+    print("\nshuffle manipulation (AS): positions moved "
+          + ", ".join(f"{ds} {v:.1%}" for ds, v in man["moved_fraction"].items() if v is not None)
+          + "; fit accuracy before - after shuffled write-back "
+          + ", ".join(f"{ds} {v:+.3f}" for ds, v in man["acc_drop"].items() if v is not None))
+    if res["incomplete_cells"]:
+        print(f"\nincomplete cells (failure policy): {res['incomplete_cells']}")
+    print(f"\nverdict (pre-registered table): {res['verdict']}")
+    for n in res["notes"]:
+        print(f"  note: {n}")
 
 
 def main(argv) -> int:
     if "--check-commands" in argv:
         return check_commands()
-    code, status = check_results(quiet="--check-results" not in argv)
-    if "--check-results" in argv or code:
-        if code and "--check-results" not in argv:
-            check_results()
-            print("results incomplete or unexpected failures — no analysis")
+    code, status, gen0 = check_results(quiet="--check-results" not in argv)
+    if "--check-results" in argv:
         return code
+    if gen0:
+        check_results()
+        print("generation 0 differs between arms — infrastructure failure, no analysis")
+        return 1
     metrics = collect(status)
     res = analyse(metrics, status)
-    print_report(metrics, status, res)
+    print_report(metrics, res)
     out = RUNS / "a2_analysis.json"
-    blob = json.dumps({"results": res, "status": {run_id(*k): v for k, v in status.items()},
+    blob = json.dumps({"a2_status": "complete" if code == 0 else "incomplete", "results": res,
+                       "status": {run_id(*k): v for k, v in status.items()},
                        "metrics": {run_id(*k): m for k, m in metrics.items()}}, indent=1, sort_keys=True)
     if out.exists() and out.read_text() != blob:
         print(f"{out} exists with different content — not overwritten", file=sys.stderr)
         return 1
     out.write_text(blob)
-    print(f"wrote {out}")
-    return 0
+    print(f"wrote {out}" + ("" if code == 0 else " — A2 INCOMPLETE (failure policy); exit 1"))
+    return code
 
 
 if __name__ == "__main__":
