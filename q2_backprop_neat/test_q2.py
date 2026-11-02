@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import main as M  # noqa: E402
+import speciation as SP  # noqa: E402
 import refine as R  # noqa: E402
 from budget import StepBudget  # noqa: E402
 from capped_genome import CappedGenome, enabled_count, make_config  # noqa: E402
@@ -78,6 +79,8 @@ def run(*argv, quiet=True) -> tuple[int, Path]:
             code = M.main([*argv, "--runs-dir", str(TMP / "runs"), "--quiet"])
         except SystemExit as e:
             code = e.code
+        except Exception as e:                  # main writes failure.json, then re-raises
+            code = f"raised {type(e).__name__}"
     if not quiet:
         print(buf.getvalue())
     return code, TMP / "runs" / run_id
@@ -108,7 +111,9 @@ class patched:
         self.obj, self.name, self.value = obj, name, value
 
     def __enter__(self):
-        self.old = getattr(self.obj, self.name)
+        # the raw attribute (vars() on a class keeps staticmethod wrappers intact)
+        self.old = vars(self.obj)[self.name] if isinstance(self.obj, type) \
+            else getattr(self.obj, self.name)
         setattr(self.obj, self.name, self.value)
 
     def __exit__(self, *exc):
@@ -595,9 +600,265 @@ if gz_member:
     check("the archived log is byte-identical to the run's and decompresses to its evaluations",
           blob == (run_l / "evaluations.jsonl.gz").read_bytes()
           and len(gzip.decompress(blob).splitlines()) == len(ev_l), f"{len(ev_l)} lines")
-check("its log count includes the compressed log (2 csv + 1 jsonl.gz = 3)",
-      logs_line and "3 " in logs_line[0] and "jsonl.gz" in logs_line[0],
+n_logs = sum(f.name.endswith((".csv", ".jsonl", ".jsonl.gz")) for f in run_l.iterdir())
+check(f"its log count includes the compressed log ({n_logs} logs in the run, one of them .jsonl.gz)",
+      logs_line and logs_line[0].split()[1] == str(n_logs) and "jsonl.gz" in logs_line[0],
       logs_line[0].strip() if logs_line else "no logs line")
+
+# --------------------------------------------------------------------------
+section("Speciation — static is native neat-python, adaptive threshold chosen before commit")
+PILOT = HERE / "runs"
+crash_args = ["--dataset", "spiral", "--inherit", "lamarck", "--steps", "50",
+              "--refine-fraction", "0.2", "--lr", "0.3", "--lam", "0", "--seed", "100"]
+code, rd = run(*crash_args, "--speciation", "static", "--run-id", "sp_static_crash")
+old = PILOT / "pilot2_lam0_a50x20_lamarck_spiral_s100"
+fail = json.loads((rd / "failure.json").read_text())
+check("static: lamarck/spiral/s100 reproduces the pilot 2 crash, byte-identical evaluation log",
+      code == "raised RuntimeError"
+      and fail["reason"] == json.loads((old / "failure.json").read_text())["reason"]
+      and (rd / "evaluations.jsonl.gz").read_bytes() == (old / "evaluations.jsonl.gz").read_bytes(),
+      fail["reason"][:70])
+peak = max(int(r["species"]) for r in csv.DictReader((rd / "speciation.csv").open()))
+check("static crash run logs the species blow-up before it", peak > 50, f"peak {peak} species")
+
+code, rd = run(*[a if a != "lamarck" else "baldwin" for a in crash_args], "--speciation", "static",
+               "--run-id", "sp_static_ok")
+old = PILOT / "pilot2_lam0_a50x20_baldwin_spiral_s100"
+same = [f for f in ("evaluations.jsonl.gz", "fitness_history.csv", "selection.json",
+                    "hall_of_fame.csv", "champion.pkl", "champion_theta.npy", "budget.json")
+        if (rd / f).read_bytes() == (old / f).read_bytes()]
+check("static: the matching baldwin pilot 2 run is reproduced byte for byte", code == 0 and len(same) == 7,
+      f"{len(same)}/7 files identical")
+
+code_a, rd_a = run(*crash_args, "--speciation", "adaptive", "--run-id", "sp_adapt")
+code_a2, rd_a2 = run(*crash_args, "--speciation", "adaptive", "--run-id", "sp_adapt2")
+rows_a = list(csv.DictReader((rd_a / "speciation.csv").open()))
+hist_a = list(csv.DictReader((rd_a / "fitness_history.csv").open()))
+b = json.loads((rd_a / "budget.json").read_text())
+check("adaptive: same case completes, pop 100 every generation, spent == planned == 30,000",
+      code_a == 0 and all(int(h["pop"]) == 100 for h in hist_a) and len(hist_a) == 30
+      and b["spent"] == b["planned"] == 30000, b["summary"])
+check("adaptive: every committed partition has at most 12 species",
+      all(int(r["species"]) <= 12 for r in rows_a),
+      f"max {max(int(r['species']) for r in rows_a)}, T {rows_a[0]['threshold']} -> {rows_a[-1]['threshold']}")
+check("adaptive: two runs are byte-identical",
+      code_a2 == 0 and all((rd_a / f).read_bytes() == (rd_a2 / f).read_bytes()
+                           for f in ("evaluations.jsonl.gz", "fitness_history.csv", "speciation.csv",
+                                     "selection.json", "champion.pkl")))
+
+# adjustment happens before the partition is committed
+frag = make_config(config_with(compatibility_threshold=0.01))
+SP.configure(frag, "static")
+native = neat.Population(frag, seed=5)
+n_native = len(native.species.species)
+for g in native.population.values():
+    g.fitness = 0.5
+try:
+    native.reproduction.reproduce(frag, native.species, frag.pop_size, 0)
+    check("native at T=0.01: reproduce fails on the committed partition", False)
+except RuntimeError as e:
+    check("native at T=0.01: reproduce fails on the committed partition",
+          "Configuration conflict" in str(e), f"{n_native} species")
+frag = make_config(config_with(compatibility_threshold=0.01))
+SP.configure(frag, "adaptive")
+adapt = neat.Population(frag, seed=5)
+row = adapt.species.rows[0]
+members = [gid for s_ in adapt.species.species.values() for gid in s_.members]
+check("adaptive at T=0.01: threshold raised before the first commit, <= 12 species",
+      row["threshold_start"] == 0.01 and row["threshold"] > 0.01 and row["candidates_tried"] > 1
+      and len(adapt.species.species) <= 12,
+      f"T 0.01 -> {row['threshold']:.4g} in {row['candidates_tried']} dry runs, "
+      f"{len(adapt.species.species)} species")
+check("every genome is in exactly one committed species",
+      sorted(members) == sorted(adapt.population))
+for g in adapt.population.values():
+    g.fitness = 0.5
+try:
+    adapt.reproduction.reproduce(frag, adapt.species, frag.pop_size, 0)
+    check("adaptive at T=0.01: reproduce succeeds on the committed partition", True)
+except RuntimeError as e:
+    check("adaptive at T=0.01: reproduce succeeds on the committed partition", False, str(e))
+
+low = make_config(CONFIG)
+SP.configure(low, "adaptive")
+p_low = neat.Population(low, seed=5)
+r0 = p_low.species.rows[0]
+check("adaptive from below: one species at T=3 -> threshold lowered until >= 4",
+      r0["threshold"] < 3.0 and r0["species"] >= 4 and not r0["below_band"],
+      f"T {r0['threshold']:.4g}, {r0['species']} species, {r0['candidates_tried']} dry runs")
+over = make_config(CONFIG)
+SP.configure(over, "adaptive", band=(4, 5), step=50.0)
+p_over = neat.Population(over, seed=5)
+r0 = p_over.species.rows[0]
+check("adaptive overshoot (a step past the band top) is undone: previous T kept, below band",
+      r0["threshold"] == 3.0 and r0["species"] < 4 and r0["below_band"] and r0["candidates_tried"] == 2,
+      f"{r0['species']} species at T {r0['threshold']}")
+
+# continuing species keep their native objects and histories
+ss = adapt.species
+before = {sid: (s_, list(s_.fitness_history), s_.created, s_.last_improved)
+          for sid, s_ in ss.species.items()}
+ss.speciate(frag, adapt.population, 1)
+kept = [sid for sid in before if sid in ss.species]
+check("re-speciation keeps native keys, Species objects and histories of continuing species",
+      kept and all(ss.species[sid] is before[sid][0]
+                   and (list(ss.species[sid].fitness_history), ss.species[sid].created,
+                        ss.species[sid].last_improved) == before[sid][1:] for sid in kept),
+      f"{len(kept)} continuing species")
+
+# dry runs are pure
+pure = make_config(config_with(compatibility_threshold=0.5))
+SP.configure(pure, "static")
+pp = neat.Population(pure, seed=8)
+state = (random.getstate(), repr(pp.species.indexer), pure.species_set_config.compatibility_threshold,
+         {sid: (s_.representative.key, sorted(s_.members), list(s_.fitness_history))
+          for sid, s_ in pp.species.species.items()})
+for t in (0.2, 0.5, 1.0, 3.0, 10.0):
+    SP.dry_partition(pp.species, pp.population, pure, t)
+after = (random.getstate(), repr(pp.species.indexer), pure.species_set_config.compatibility_threshold,
+         {sid: (s_.representative.key, sorted(s_.members), list(s_.fitness_history))
+          for sid, s_ in pp.species.species.items()})
+check("dry runs leave random state, species indexer, Species objects and config untouched",
+      state == after)
+fidelity = []
+for t in (0.2, 0.5, 1.0, 3.0, 10.0):
+    clone_cfg = make_config(config_with(compatibility_threshold=0.5))
+    SP.configure(clone_cfg, "static")
+    pc = neat.Population(clone_cfg, seed=8)
+    pred = SP.dry_partition(pc.species, pc.population, clone_cfg, t)
+    clone_cfg.species_set_config.compatibility_threshold = t
+    neat.DefaultSpeciesSet.speciate(pc.species, clone_cfg, pc.population, 1)
+    native_parts = [sorted(s_.members) for _, s_ in sorted(pc.species.species.items())]
+    fidelity.append(sorted(map(sorted, pred)) == sorted(native_parts))
+check("dry run == native speciation partition at 5 thresholds (from a non-empty species set)",
+      all(fidelity), str(fidelity))
+
+# no-adjustment equivalence: adaptive with a band it never leaves == native static
+class Capture(neat.reporting.BaseReporter):
+    def __init__(self):
+        self.gens = []
+
+    def end_generation(self, config, population, species_set):
+        self.gens.append((
+            {sid: (sorted(s_.members), s_.created, s_.last_improved, list(s_.fitness_history),
+                   s_.representative.key) for sid, s_ in species_set.species.items()},
+            list(species_set.species), {gid: M.genome_hash(g) for gid, g in population.items()}))
+
+
+def evolve_capture(mode, strategy, dataset, seed, gens=30):
+    cfg = make_config(CONFIG)
+    SP.configure(cfg, mode, band=(1, 50), run_seed=seed)
+    spawns = []
+    real = neat.DefaultReproduction.compute_spawn
+    def spy(*a):
+        out = real(*a)
+        spawns.append(list(out))
+        return out
+    Xf, yf, _, _ = fit_val(dataset)
+    with patched(neat.DefaultReproduction, "compute_spawn", staticmethod(spy)):
+        pop = neat.Population(cfg, seed=seed)
+        cap = Capture()
+        pop.add_reporter(cap)
+        e = M.Evolution(cfg, Xf, yf, strategy=strategy, steps=50, quota=20,
+                        budget=StepBudget(30000), lr=0.3)
+        pop.run(e.evaluate, gens)
+    return cap.gens, spawns, e.history, pop.species.rows
+
+
+for strategy, dataset, seed in (("baldwin", "spiral", 100), ("lamarck", "xor", 101)):
+    gs, sps, hs, rs = evolve_capture("static", strategy, dataset, seed)
+    ga, spa, ha, ra = evolve_capture("adaptive", strategy, dataset, seed)
+    never = all(r["threshold"] == 3.0 and r["candidates_tried"] == 1 for r in ra)
+    check(f"no-adjustment equivalence ({strategy}/{dataset}/s{seed}): 30 generations of partitions, "
+          "histories, species order, spawn counts, offspring ids and genomes, history and speciation "
+          "log identical", never and gs == ga and sps == spa and hs == ha and rs == ra,
+          f"threshold never adjusted: {never}; max species {max(r['species'] for r in rs)}")
+code_s, rd_s = run("--dataset", "xor", "--inherit", "lamarck", "--steps", "50", "--refine-fraction",
+                   "0.2", "--lr", "0.3", "--seed", "101", "--speciation", "static", "--run-id", "eq_s")
+code_w, rd_w = run("--dataset", "xor", "--inherit", "lamarck", "--steps", "50", "--refine-fraction",
+                   "0.2", "--lr", "0.3", "--seed", "101", "--speciation", "adaptive",
+                   "--species-band", "1", "50", "--run-id", "eq_a")
+files = ("evaluations.jsonl.gz", "fitness_history.csv", "speciation.csv", "budget.json",
+         "hall_of_fame.csv", "selection.json", "champion.pkl", "champion_genotype.pkl",
+         "champion_theta.npy")
+check("no-adjustment equivalence through main: all run artifacts byte-identical",
+      code_s == code_w == 0 and all((rd_s / f).read_bytes() == (rd_w / f).read_bytes() for f in files),
+      f"{sum((rd_s / f).read_bytes() == (rd_w / f).read_bytes() for f in files)}/{len(files)} files")
+
+# fail-loud paths
+code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2",
+               "--config", str(config_with(compatibility_threshold=0.01)),
+               "--threshold-bounds", "0.005", "0.01", "--run-id", "sp_cap")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+check("threshold cap reached above the band -> exit 9 at speciation, no champion",
+      code == 9 and not (rd / "champion.pkl").exists(), fail.get("reason", f"exit {code}"))
+with patched(SP.AdaptiveSpeciesSet, "choose_threshold",
+             lambda self, config, population: (0.01, len(SP.dry_partition(self, population, config, 0.01)),
+                                               1, False)):
+    code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "sp_unsafe")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+check("an unsafe committed partition is stopped at post_evaluate -> exit 9, no champion",
+      code == 9 and "before reproduce" in fail.get("reason", "") and not (rd / "champion.pkl").exists(),
+      fail.get("reason", f"exit {code}"))
+with patched(SP, "dry_partition", lambda *a: [[0]]):
+    code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "sp_mismatch")
+check("a dry run that disagrees with native speciation -> exit 10, no champion",
+      code == 10 and not (rd / "champion.pkl").exists())
+code, _ = run(*base, "--inherit", "lamarck", "--species-band", "4", "60", "--run-id", "sp_band")
+check("a band above pop_size // max(elitism, min_species_size) is refused (exit 2)", code == 2)
+
+# decomposition, sampling, logging, isolation
+gs_ = random_genomes(rich, 40, seed=21, mutations=30)
+errs = [abs(sum(SP.decompose(a, b, rich.genome_config).values()) - a.distance(b, rich.genome_config))
+        for a in gs_ for b in gs_[:5] if a is not b][:200]
+check("distance components sum to neat-python's genome.distance (200 pairs)",
+      max(errs) < 1e-12, f"max error {max(errs):.1e}")
+pairs = SP.sample_pairs(range(100), 7, 3)
+check("pair sampling: 500 distinct pairs, deterministic, independent of neat's random",
+      len(set(pairs)) == 500 and pairs == SP.sample_pairs(range(100), 7, 3)
+      and pairs != SP.sample_pairs(range(100), 7, 4))
+lo_t, hi_t = 0.5, 100.0
+complete = all(all(v != "" for v in r.values()) and lo_t <= float(r["threshold"]) <= hi_t
+               for r in rows_a)
+check("speciation.csv rows complete, thresholds within bounds", complete and len(rows_a) == 31,
+      f"{len(rows_a)} rows, columns {len(rows_a[0])}")
+src = (HERE / "speciation.py").read_text()
+check("speciation.py imports neither splits nor datasets",
+      not re.search(r"^\s*(from|import)\s+(splits|datasets)\b", src, re.M))
+
+# artifacts in both modes
+for rd_ in (rd_s, rd_a):
+    try:
+        load_champion(rd_)
+        ok_ = subprocess.run([sys.executable, str(HERE / "viz.py"), "--run", str(rd_),
+                              "--out", str(TMP / f"{rd_.name}.png")], capture_output=True).returncode == 0
+        check(f"load_champion and viz.py work on {rd_.name}", ok_)
+    except ChampionMismatch as e:
+        check(f"load_champion and viz.py work on {rd_.name}", False, str(e))
+
+
+def rebuild(rd_, new_id):
+    a = json.loads((rd_ / "args.json").read_text())
+    argv = ["--dataset", a["dataset"], "--inherit", a["inherit"], "--steps", str(a["steps"]),
+            "--refine-fraction", str(a["refine_fraction"]), "--budget", str(a["budget"]),
+            "--lam", str(a["lam"]), "--lr", str(a["lr"]), "--hall-size", str(a["hall_size"]),
+            "--seed", str(a["seed"]), "--speciation", a["speciation"],
+            "--species-band", *map(str, a["species_band"]), "--threshold-step", str(a["threshold_step"]),
+            "--threshold-bounds", *map(str, a["threshold_bounds"]),
+            "--config", str(rd_ / "neat_config.ini"), "--run-id", new_id]
+    if a["generations"] is not None:
+        argv += ["--generations", str(a["generations"])]
+    if a["max_conns"] is not None:
+        argv += ["--max-conns", str(a["max_conns"])]
+    return run(*argv)
+
+
+for rd_ in (rd_s, rd_a):
+    code, rb = rebuild(rd_, rd_.name + "_rebuilt")
+    same = [f for f in ("evaluations.jsonl.gz", "fitness_history.csv", "speciation.csv",
+                        "selection.json") if (rb / f).read_bytes() == (rd_ / f).read_bytes()]
+    check(f"rerun rebuilt from {rd_.name}'s args.json + neat_config.ini is byte-identical",
+          code == 0 and len(same) == 4, f"{len(same)}/4 files")
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)

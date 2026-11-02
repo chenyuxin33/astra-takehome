@@ -39,13 +39,16 @@ Writes to runs/<run-id>/ (which must not exist yet):
                           (gzip, mtime 0, so identical runs give identical bytes)
     fitness_history.csv   per generation: fitness, raw accuracy, penalty, size, steps
     budget.json           budget.summary() and per-generation spend
+    speciation.csv        per speciation: threshold, species counts, weights, distances
     hall_of_fame.csv      the snapshots selection chose from
     champion.pkl, champion_genotype.pkl, champion_theta.npy, selection.json
 or, if anything fails, failure.json and no champion files.
 
 Exit codes: 0 ok, 2 refused to start, 3 budget, 4 connection cap violated,
 5 no valid champion, 6 inheritance invariant violated, 7 non-finite
-parameters, 8 planned allocation not met, 1 unexpected error (failure.json is
+parameters, 8 planned allocation not met, 9 species partition outside the
+band or unsafe for reproduction, 10 speciation dry run disagreed with
+neat-python, 1 unexpected error (failure.json is
 written, then it re-raises).
 """
 
@@ -80,6 +83,8 @@ from champion_io import genome_hash, theta_hash, write_champion  # noqa: E402
 from datasets import DATASETS  # noqa: E402
 from network import GenomeNetwork, complexity  # noqa: E402
 from refine import loss, param_bounds, refine  # noqa: E402
+from speciation import (LoggedSpeciesSet, SpeciationFailure, SpeciesSafety,  # noqa: E402
+                        configure, safe_limit)
 from splits import fit_val, split_info  # noqa: E402
 
 
@@ -304,6 +309,13 @@ def parse_args(argv=None):
     ap.add_argument("--max-conns", type=int, default=None,
                     help="cap on enabled connections, enforced during reproduction")
     ap.add_argument("--hall-size", type=int, default=10)
+    ap.add_argument("--speciation", choices=("adaptive", "static"), default="adaptive",
+                    help="static = neat-python's fixed compatibility threshold")
+    ap.add_argument("--species-band", type=int, nargs=2, default=(4, 12),
+                    metavar=("MIN", "MAX"), help="adaptive target species count")
+    ap.add_argument("--threshold-step", type=float, default=1.2)
+    ap.add_argument("--threshold-bounds", type=float, nargs=2, default=(0.5, 100.0),
+                    metavar=("MIN", "MAX"))
     ap.add_argument("--config", default=str(HERE / "neat_config.ini"))
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--runs-dir", default=str(HERE / "runs"))
@@ -328,6 +340,13 @@ def main(argv=None) -> int:
         return 2
 
     config = make_config(args.config, args.max_conns)
+    lo_n, hi_n = args.species_band
+    if not 1 <= lo_n <= hi_n <= safe_limit(config):
+        print(f"refused: species band {lo_n}-{hi_n} must lie within 1-{safe_limit(config)} "
+              f"(pop_size // max(elitism, min_species_size))", file=sys.stderr)
+        return 2
+    configure(config, args.speciation, args.species_band, args.threshold_step,
+              args.threshold_bounds, run_seed=args.seed)
     pop_size = config.pop_size
     quota = max(1, int(round(pop_size * args.refine_fraction))) if args.steps else 0
     generations = args.generations or plan(pop_size, args.steps,
@@ -362,6 +381,8 @@ def main(argv=None) -> int:
         evo.planned = planned
         try:
             pop = neat.Population(config, seed=args.seed)
+            if args.speciation == "adaptive":
+                pop.add_reporter(SpeciesSafety(config, hi_n))
             if not args.quiet:
                 pop.add_reporter(neat.StdOutReporter(False))
             pop.run(evo.evaluate, generations)
@@ -373,7 +394,7 @@ def main(argv=None) -> int:
             if not budget.spent == planned == per_gen == evo.logged_steps:
                 raise RunFailure(8, f"spent {budget.spent:,}, planned {planned:,}, per-generation "
                                     f"{per_gen:,}, logged {evo.logged_steps:,} — not all equal")
-        except RunFailure as e:
+        except (RunFailure, SpeciationFailure) as e:
             _write_progress(run_dir, evo, budget, args)
             _write_failure(run_dir, e.code, str(e))
             print(f"RUN FAILED (exit {e.code}): {e}", file=sys.stderr)
@@ -420,6 +441,12 @@ def _write_progress(run_dir, evo, budget, args) -> None:
             w = csv.DictWriter(fh, fieldnames=list(evo.history[0]))
             w.writeheader()
             w.writerows(evo.history)
+    species = LoggedSpeciesSet.current
+    if species is not None and species.rows:
+        with (run_dir / "speciation.csv").open("w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(species.rows[0]))
+            w.writeheader()
+            w.writerows(species.rows)
     (run_dir / "budget.json").write_text(json.dumps({
         "summary": budget.summary(), "spent": budget.spent, "limit": budget.limit,
         "refinements": budget.refinements, "planned": getattr(evo, "planned", None),
