@@ -18,7 +18,7 @@ PY=../.venv/bin/python
 mode="${1:-}"
 if [ "$mode" = "__one" ]; then           # one job, called by xargs below
   shift
-  id="${*##*--run-id }"
+  id="${@: -1}"                          # the last argument (after --run-id)
   "$PY" main.py "$@" --quiet > "runs/$id.log" 2>&1
   code=$?
   [ "$code" -eq 0 ] || echo "FAILED $id (exit $code)"
