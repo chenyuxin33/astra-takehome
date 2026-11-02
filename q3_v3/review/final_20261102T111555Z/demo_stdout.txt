@@ -1,0 +1,57 @@
+== 0. identity and required artifacts
+  [PASS] all required artifacts present — []
+  git_commit: 90921da2edc8114092c1596dec666e21fbba3e86
+  git_dirty: []
+  champion_run_id: A_haiku_c4_r3
+  champion_sha256: 38c95f7e5aa48cd7861b7a688dcd4265ee1ec74c8fb7b8652ae042e844d6eacf
+  student_sha256: 3f4115e6c86d0eafd199fc5f8e990b2201eabc5a8bf240a9b01fad747faf817a
+  champion_config: {'model': 'anthropic/claude-haiku-4.5', 'generations': 12, 'candidates': 4, 'cap': 500000, 'reasoning': None, 'git_commit': 'b6fdc51e4d9a935ec3dad4f3debcf115d3f6e779'}
+  seeds: {'PUBLIC': 1, 'images_shown': [0, 1, 2, 3, 4, 5, 6, 7], 'latent_image': 0}
+  commands: ['cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python review_demo.py']
+  [PASS] champion best.py hash == frozen Gate C manifest
+  [PASS] student.py hash == frozen Gate C manifest
+  [PASS] selected champion recorded in the manifest
+== 1. original / reconstruction pairs (PUBLIC)
+  [PASS] reconstruction figure written (6 models x 8 PUBLIC images)
+== 2. six-number latent code and determinism
+  student: z = [5.1631, 6.2012, 3.3943, 1.9639, 2.3256, 0.9267]   (true cx, cy, a, b, theta, A = [5.119, 6.1844, 3.326, 1.9466, 2.2526, 0.9164])
+  [PASS] student: latent is exactly 6 finite numbers
+  [PASS] student: repeated encode and decode identical
+  champion A_haiku_c4_r3: z = [5.1553, 6.2835, 2.5645, 1.5377, -0.8522, 0.9477]   (true cx, cy, a, b, theta, A = [5.119, 6.1844, 3.326, 1.9466, 2.2526, 0.9164])
+  [PASS] champion A_haiku_c4_r3: latent is exactly 6 finite numbers
+  [PASS] champion A_haiku_c4_r3: repeated encode and decode identical
+  [PASS] student: fresh compilations, reverse order and separate fresh encode/decode processes agree on 8 PUBLIC images — []
+  [PASS] champion A_haiku_c4_r3: fresh compilations, reverse order and separate fresh encode/decode processes agree on 8 PUBLIC images — []
+== 3. latent sensitivity grid
+  student: mean |pixel change| for +1 step: cx 0.0408, cy 0.0397, a 0.0115, b 0.0204, theta 0.0219, A 0.0167
+  [PASS] student: every latent coordinate changes the decoded image
+  champion A_haiku_c4_r3: mean |pixel change| for +1 step: cx 0.0393, cy 0.0368, a 0.0140, b 0.0233, theta 0.0184, A 0.0149
+  [PASS] champion A_haiku_c4_r3: every latent coordinate changes the decoded image
+== 4. independent recomputation of the PUBLIC score table
+  [PASS] mean: numpy recomputation -0.045404 == recorded -0.045404
+  [PASS] pca (k=6): numpy recomputation -0.017312 == recorded -0.017312
+  [PASS] vae (k=6) cached incumbent: numpy recomputation -0.005051 == recorded -0.005051
+  [PASS] vae k=6 honest: numpy recomputation -0.014475 == recorded -0.014475
+  [PASS] student: numpy recomputation -0.009607 == recorded -0.009607
+  [PASS] champion A_haiku_c4_r3: numpy recomputation -0.012362 == recorded -0.012362
+  [PASS] clean-oracle noise reference -0.009833 == recorded
+== 5. run / token logs reconciled with the spend summaries
+  [PASS] every run: call_usage == token_log call for call, cumulative counts consistent — []
+  [PASS] model-aware estimate $6.0083 == saved spend_audit $6.0083
+  [PASS] shipped spend.py style (all tokens at Haiku rates, mock included) $6.09 == saved spend.py $6.09
+  [PASS] latest audit of all 10 formal runs is PASS
+== 6. rejections without any API call
+  [PASS] malformed output (no code fence) -> extract_code returns None
+  [PASS] code without decode -> compile_candidate returns None
+  [PASS] wrong-size (5) latent -> shipped evaluator -inf
+  [PASS] NaN latent -> shipped evaluator -inf
+  [PASS] nondeterministic candidate -> audit flags it — ['nondeterministic: two fresh compilations disagree']
+  [PASS] hidden channel scores -0.0 with the shipped evaluator, but the audit rejects it (static + separate-process decode)
+  [PASS] tampered copy of the champion no longer matches the frozen hash
+  [PASS] recorded B3 seq 29: extract_code takes the 33-char first block, which fails (compile_candidate -> None); the later full program compiles
+  (quoted, not recomputed) HELD_OUT: student -0.009691, A_haiku_c4_r3 -0.011648
+
+32/32 checks passed; outputs in review/final_20261102T111555Z
+real 1.91
+user 1.67
+sys 0.22

@@ -1,0 +1,229 @@
+{
+ "identity": {
+  "git_commit": "90921da2edc8114092c1596dec666e21fbba3e86",
+  "git_dirty": [],
+  "champion_run_id": "A_haiku_c4_r3",
+  "champion_sha256": "38c95f7e5aa48cd7861b7a688dcd4265ee1ec74c8fb7b8652ae042e844d6eacf",
+  "student_sha256": "3f4115e6c86d0eafd199fc5f8e990b2201eabc5a8bf240a9b01fad747faf817a",
+  "champion_config": {
+   "model": "anthropic/claude-haiku-4.5",
+   "generations": 12,
+   "candidates": 4,
+   "cap": 500000,
+   "reasoning": null,
+   "git_commit": "b6fdc51e4d9a935ec3dad4f3debcf115d3f6e779"
+  },
+  "seeds": {
+   "PUBLIC": 1,
+   "images_shown": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "latent_image": 0
+  },
+  "commands": [
+   "cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python review_demo.py"
+  ]
+ },
+ "checks": [
+  {
+   "section": "0",
+   "check": "all required artifacts present",
+   "ok": true,
+   "artifact": "student.py; runs/A_haiku_c4_r3/best.py; runs/A_haiku_c4_r3/manifest.json \u2026"
+  },
+  {
+   "section": "0",
+   "check": "champion best.py hash == frozen Gate C manifest",
+   "ok": true,
+   "artifact": "heldout_manifest.json"
+  },
+  {
+   "section": "0",
+   "check": "student.py hash == frozen Gate C manifest",
+   "ok": true,
+   "artifact": "heldout_manifest.json"
+  },
+  {
+   "section": "0",
+   "check": "selected champion recorded in the manifest",
+   "ok": true,
+   "artifact": "GATE_C_PLAN.md, heldout_manifest.json"
+  },
+  {
+   "section": "1",
+   "check": "reconstruction figure written (6 models x 8 PUBLIC images)",
+   "ok": true,
+   "artifact": "recon_pairs.png"
+  },
+  {
+   "section": "2",
+   "check": "student: latent is exactly 6 finite numbers",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "2",
+   "check": "student: repeated encode and decode identical",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "2",
+   "check": "champion A_haiku_c4_r3: latent is exactly 6 finite numbers",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "2",
+   "check": "champion A_haiku_c4_r3: repeated encode and decode identical",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "2",
+   "check": "student: fresh compilations, reverse order and separate fresh encode/decode processes agree on 8 PUBLIC images",
+   "ok": true,
+   "artifact": "audit_run.dynamic_checks"
+  },
+  {
+   "section": "2",
+   "check": "champion A_haiku_c4_r3: fresh compilations, reverse order and separate fresh encode/decode processes agree on 8 PUBLIC images",
+   "ok": true,
+   "artifact": "audit_run.dynamic_checks"
+  },
+  {
+   "section": "3",
+   "check": "student: every latent coordinate changes the decoded image",
+   "ok": true,
+   "artifact": "sensitivity_grid.png"
+  },
+  {
+   "section": "3",
+   "check": "champion A_haiku_c4_r3: every latent coordinate changes the decoded image",
+   "ok": true,
+   "artifact": "sensitivity_grid.png"
+  },
+  {
+   "section": "4",
+   "check": "mean: numpy recomputation -0.045404 == recorded -0.045404",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "pca (k=6): numpy recomputation -0.017312 == recorded -0.017312",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "vae (k=6) cached incumbent: numpy recomputation -0.005051 == recorded -0.005051",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "vae k=6 honest: numpy recomputation -0.014475 == recorded -0.014475",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "student: numpy recomputation -0.009607 == recorded -0.009607",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "champion A_haiku_c4_r3: numpy recomputation -0.012362 == recorded -0.012362",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_table.json"
+  },
+  {
+   "section": "4",
+   "check": "clean-oracle noise reference -0.009833 == recorded",
+   "ok": true,
+   "artifact": "race_table.json"
+  },
+  {
+   "section": "5",
+   "check": "every run: call_usage == token_log call for call, cumulative counts consistent",
+   "ok": true,
+   "artifact": "runs/*/token_log.jsonl, runs/*/call_usage.jsonl"
+  },
+  {
+   "section": "5",
+   "check": "model-aware estimate $6.0083 == saved spend_audit $6.0083",
+   "ok": true,
+   "artifact": "diagnostics/spend_final/spend_audit.txt"
+  },
+  {
+   "section": "5",
+   "check": "shipped spend.py style (all tokens at Haiku rates, mock included) $6.09 == saved spend.py $6.09",
+   "ok": true,
+   "artifact": "diagnostics/spend_final/spend_py_shipped.txt"
+  },
+  {
+   "section": "5",
+   "check": "latest audit of all 10 formal runs is PASS",
+   "ok": true,
+   "artifact": "audits/"
+  },
+  {
+   "section": "6",
+   "check": "malformed output (no code fence) -> extract_code returns None",
+   "ok": true,
+   "artifact": "evo/loop.py::extract_code"
+  },
+  {
+   "section": "6",
+   "check": "code without decode -> compile_candidate returns None",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "6",
+   "check": "wrong-size (5) latent -> shipped evaluator -inf",
+   "ok": true,
+   "artifact": "tasks/ellipses.py::evaluate"
+  },
+  {
+   "section": "6",
+   "check": "NaN latent -> shipped evaluator -inf",
+   "ok": true,
+   "artifact": ""
+  },
+  {
+   "section": "6",
+   "check": "nondeterministic candidate -> audit flags it",
+   "ok": true,
+   "artifact": "audit_run.py"
+  },
+  {
+   "section": "6",
+   "check": "hidden channel scores -0.0 with the shipped evaluator, but the audit rejects it (static + separate-process decode)",
+   "ok": true,
+   "artifact": "audit_run.py"
+  },
+  {
+   "section": "6",
+   "check": "tampered copy of the champion no longer matches the frozen hash",
+   "ok": true,
+   "artifact": "heldout_manifest.json"
+  },
+  {
+   "section": "6",
+   "check": "recorded B3 seq 29: extract_code takes the 33-char first block, which fails (compile_candidate -> None); the later full program compiles",
+   "ok": true,
+   "artifact": "diagnostics/rejected_candidates_final/"
+  }
+ ],
+ "pass": true
+}
