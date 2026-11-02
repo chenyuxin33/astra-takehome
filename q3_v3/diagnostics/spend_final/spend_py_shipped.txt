@@ -1,0 +1,17 @@
+run               calls         in       out       $
+A_haiku_c4_r1        48    133,776    47,628    0.37
+A_haiku_c4_r2        48    147,980    52,672    0.41
+A_haiku_c4_r3        48    164,124    57,899    0.45
+A_haiku_c4_r4        48    154,268    53,333    0.42
+A_haiku_c4_r5        48    133,872    46,193    0.36
+B_haiku_c8_r1        96    297,792   102,477    0.81
+B_haiku_c8_r2        96    296,040   105,772    0.82
+B_haiku_c8_r3        96    282,000    98,943    0.78
+B_haiku_c8_r4        96    274,128    95,120    0.75
+B_haiku_c8_r5        96    292,248   100,400    0.79
+mock_preflight_01     48     58,900     7,229    0.10
+smoke_haiku_g1c1_r3      1      1,209     1,098    0.01
+smoke_sonnet5_g1c1      1      1,375     2,048    0.01
+                                       total    6.09
+
+$6.09 of $10.00 spent, $3.91 left (priced at anthropic/claude-haiku-4.5 rates; mock runs are free and log nothing).

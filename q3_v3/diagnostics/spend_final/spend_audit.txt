@@ -1,0 +1,18 @@
+run                          models                       calls  mock tok   real in real out unlogged   est $
+A_haiku_c4_r1                anthropic/claude-haiku-4.5      48         0   133,776   47,628        0  0.3719
+A_haiku_c4_r2                anthropic/claude-haiku-4.5      48         0   147,980   52,672        0  0.4113
+A_haiku_c4_r3                anthropic/claude-haiku-4.5      48         0   164,124   57,899        0  0.4536
+A_haiku_c4_r4                anthropic/claude-haiku-4.5      48         0   154,268   53,333        0  0.4209
+A_haiku_c4_r5                anthropic/claude-haiku-4.5      48         0   133,872   46,193        0  0.3648
+B_haiku_c8_r1                anthropic/claude-haiku-4.5      96         0   297,792  102,477        0  0.8102
+B_haiku_c8_r2                anthropic/claude-haiku-4.5      96         0   296,040  105,772        0  0.8249
+B_haiku_c8_r3                anthropic/claude-haiku-4.5      96         0   282,000   98,943        0  0.7767
+B_haiku_c8_r4                anthropic/claude-haiku-4.5      96         0   274,128   95,120        0  0.7497
+B_haiku_c8_r5                anthropic/claude-haiku-4.5      96         0   292,248  100,400        0  0.7942
+mock_preflight_01            -                               48    66,129         0        0        0  0.0000
+smoke_haiku_g1c1_r3          anthropic/claude-haiku-4.5       1         0     1,209    1,098        0  0.0067
+smoke_sonnet5_g1c1           anthropic/claude-sonnet-5        1         0     1,375    2,048        0  0.0232
+
+local estimated real spend: $6.0083 of $10.00 (spend.py rate table; mock usage counted at $0)
+pre-registered safety limit on committed estimated spend: $9.00
+provider-settled spend: not recorded (read it from the OpenRouter dashboard and pass --settled-usd)
