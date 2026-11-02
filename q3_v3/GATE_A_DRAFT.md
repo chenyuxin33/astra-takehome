@@ -1,11 +1,11 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: the arms are frozen and the tooling is committed (`0706e4d`). Approval
-is requested for the first pair (A1, B1) only.** No formal run has started.
-The earlier draft (`1189bae`, `b63deb0`) planned Haiku against Sonnet 5. The
-Sonnet smoke changed that (see "Why not Sonnet"). The shipped client is not
-modified for Sonnet. Settled cost is unknown; every $ below is a local
-estimate at the `spend.py` rates.
+**Status: arms frozen. Pair 1 is done (`54fdfbf`). Amendment 1, on failed
+runs, is adopted (`4782286` text, `fc771e8` code). Approval is requested for
+pair 2 (A2, B2) only.** The earlier draft (`1189bae`, `b63deb0`) planned
+Haiku against Sonnet 5; the Sonnet smoke changed that (see "Why not Sonnet").
+The shipped client is not modified for Sonnet. Settled cost is unknown; every
+$ is a local estimate at the `spend.py` rates.
 
 ## What the smokes established (all preserved and audited)
 
@@ -190,7 +190,7 @@ cap.
 **Tooling.** The tooling is done and tested:
 - `formal_ab.sh`;
 - `analyze_ab.py` (identity check, per-run table, the statistics above);
-- `test_ab.py`, 59/59 with mock fixtures only.
+- `test_ab.py`, 75/75 with mock fixtures only, including Amendment 1 (`fc771e8`).
 
 ## Budget (local estimates; settled cost unknown)
 
@@ -219,23 +219,42 @@ cap.
 - **Cheaper alternative for arm B.** `--candidates 2` costs about $0.21 a run,
   so the formal total would be about $3.16.
 
-## First pair (A1, B1): the approval requested now
+## Pair 1 (done)
 
-| | A1 (4 candidates) | B1 (8 candidates) | pair |
+| | A1 (4 candidates) | B1 (8 candidates) |
+|---|---|---|
+| estimated cost | $0.3719 | $0.8102 |
+| tokens / share of the cap | 181,404 / 36% | 400,269 / 80% |
+| PUBLIC / validation | −0.018818 / −0.019111 | −0.014905 / −0.015428 |
+| audit | PASS | PASS |
+
+Interim status: PENDING (`analysis/ab_interim_pair1_amend1/`). n = 1 per
+arm, so no inference.
+
+## Pair 2 (A2, B2): the approval requested now
+
+Run in your own terminal, from `q3_v3/`, with the key set:
+```
+bash formal_ab.sh 2 2
+```
+
+| | A2 | B2 | pair 2 |
 |---|---|---|---|
-| calls | 48 | 96 | 144 |
-| expected cost | $0.42 | $0.84 | **$1.26** |
-| worst-case cost (8,000 in + 2,048 out per call) | $0.88 | $1.75 | **$2.63** |
+| expected (pair-1 actuals) | $0.37 | $0.81 | **$1.18** |
+| worst case | $0.88 | $1.75 | **$2.63** |
 
-- **Spend guard.** Before A1: $0.03 + $0.88 ≤ $9.00. Before B1: about
-  $0.45 + $1.75 ≤ $9.00. Both pass.
-- **Stops inside the pair.** The pair stops early if:
-  - either run exits non-zero;
-  - an audit is not PASS;
-  - a run costs more than 1.5× its estimate (A > $0.63, B > $1.26).
-- **After the pair.** I audit, run `analyze_ab.py --allow-partial`,
-  re-estimate the remaining four pairs, and stop and ask before pair 2. I
-  also stop if the projected formal total exceeds $6.60.
+- **Spend guard.** Before A2: $1.21 + $0.88 ≤ $9.00. Before B2: about
+  $1.58 + $1.75 ≤ $9.00.
+- **Stops inside the pair.** The pair stops early on a non-zero exit, an
+  audit that isn't PASS, or a cost over 1.5× the estimate (A > $0.63,
+  B > $1.26).
+- **Cap risk (B2).** If B2 exhausts the shipped 500K cap, `formal_ab.sh`
+  stops with exit 5. Under Amendment 1, B2 is then a formal failure of arm B:
+  it is preserved and reported, never rerun or replaced, and the primary
+  comparison becomes INCOMPLETE. A capped B run costs about $1.01, which is
+  under its stop threshold.
+- **After the pair.** I audit, reconcile, run the interim analysis and commit.
+  I stop before pair 3.
 
 ## Still unverified
 

@@ -1,8 +1,9 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Gate A pair 1 (A1, B1) is done, audited and
-committed (`54fdfbf`). Estimated spend is $1.2120; settled cost is unknown.
-Waiting for a decision on pairs 2–5.
+Last updated: 2026-11-02. Pair 1 is done (`54fdfbf`). Gate A Amendment 1,
+treating failed runs as formal outcomes, is adopted (`4782286`, `fc771e8`).
+Waiting for approval of pair 2 only. Estimated spend is $1.2120; settled
+cost is unknown.
 
 ## Hard rules in force
 
@@ -28,7 +29,7 @@ Waiting for a decision on pairs 2–5.
 | student scores | validation −0.009805; PUBLIC −0.009607 (`diagnostics/student/`) |
 | mock preflight | `runs/mock_preflight_01` (audit PASS), `audits/`, `diagnostics/mock_preflight_01/` |
 | Gate A arms frozen, statistic definitions fixed | `GATE_A_DRAFT.md` (`2261ec1` definitions; final text in the next commit) |
-| Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 59/59 (`0706e4d`) |
+| Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 75/75 (`0706e4d`, amended `fc771e8`) |
 
 ## Spend
 
@@ -117,23 +118,24 @@ Sonnet smoke:
   A B run would reach the cap with about 26% more tokens per generation (about
   43.9K against 34.8K observed). The shipped `main()` then writes no `best.py`.
 
-## Proposed pre-registration amendment (NOT adopted yet; needs approval before pair 2)
+## Gate A Amendment 1 (adopted before pair 2; supersedes the proposal at `9906a41`)
 
-This is written after seeing pair 1, before pairs 2–5, and it does not change
-the primary metric.
-- **A budget-exhausted run** stays `budget_exhausted`. It is preserved,
-  reported, and left out of the primary statistics. `formal_ab.sh` stops on it
-  (exit 5), and continuing needs approval.
-- **Sensitivity analysis** (secondary): that run's best logged candidate at
-  its last completed generation, re-scored from `run_log`, is reported. The
-  primary statistics are also recomputed with it included.
-- **Implementation:** a small, tested `analyze_ab.py` addition. Free.
+- **A formal failure is an outcome of its arm.** That covers
+  `budget_exhausted`, `no_champion`, `error`, and an audit verdict of FAIL or
+  INVALID. It is preserved and reported, and never excluded silently, rerun
+  or replaced.
+- **Any failure makes the primary numeric comparison INCOMPLETE.** The
+  analysis then reports completion and failure counts and rates per arm.
+- **Completed-only statistics** are labelled "survivor-conditioned
+  secondary".
+- **A failed run's last-completed-generation best** is exploratory only,
+  never a champion.
+- **Text:** `GATE_A_DRAFT.md` (`4782286`). **Code and tests:** `fc771e8`.
 
 ## Next action (needs a decision)
 
-- **Recommendation:** adopt the amendment, which is free, then approve pairs
-  2–5 as one batch, `bash formal_ab.sh 2 5`. It stops at the first failure.
-- **Projected cost:** about 4 × $1.18 = $4.73, for a formal total of about
-  $5.91. That is under the $6.60 plan threshold. Worst case is guarded at
-  $9.00.
+- **Approve pair 2 only.** In your terminal, with the key set, run
+  `bash formal_ab.sh 2 2`. Expected $1.18, worst case $2.63.
+- **Then I** audit, reconcile, run `analyze_ab.py --allow-partial` with the
+  key unset, commit, and stop before pair 3.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
