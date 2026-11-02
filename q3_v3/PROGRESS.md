@@ -1,9 +1,9 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Gate C is done: the one-shot HELD_OUT evaluation ran
-once (`326e3ac`), and the results are in `heldout/` and `GATE_C_PLAN.md`.
-**Never rerun it**; the evaluator refuses. Estimated spend is $6.0083,
-settled cost unknown.
+Last updated: 2026-11-02. Q3 is finalised and at Gate D: the report, finding,
+review demo and Gate D audit are all committed, and the audit passes 43/43.
+Waiting for approval to tag, push and package. Nothing has been tagged,
+pushed or packaged.
 
 ## Hard rules in force
 
@@ -34,6 +34,9 @@ settled cost unknown.
 | PUBLIC race | `diagnostics/race_public/` (shipped `race.py`, all 10 champions, `c9c5e9b`) |
 | Gate C tooling | `gatec_entries.py`, `gatec_manifest.py`, `evaluate_heldout.py`; `test_gatec.py` 29/29 (`e7a435f`) |
 | frozen manifest | `heldout_manifest.json` sha256 `3617d462…` (`9460ad7`); tripwired preflight passes |
+| Q3 report and finding | `report.md`, `finding.md` (`84275c4`) |
+| review demo (CLAUDE.md §9) | `review_demo.py`; recorded run `review/final_20261102T111555Z` (32/32, 1.9 s, `8a424f9`) |
+| Gate D audit | `gate_d_audit.py`; `diagnostics/gate_d/20261102T111733Z` 43/43 (an earlier 42/43 run, which flagged the scan's own regex, is preserved) |
 | **Gate C held-out result** | `heldout/heldout_results.json` (`326e3ac`). Student −0.009691; selected champion −0.011648; honest VAE −0.014221; cached VAE −0.034619; oracle −0.009933 |
 | Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 75/75 (`0706e4d`, amended `fc771e8`) |
 
@@ -172,16 +175,19 @@ response.
   never a champion.
 - **Text:** `GATE_A_DRAFT.md` (`4782286`). **Code and tests:** `fc771e8`.
 
-## Next action (needs a decision)
+## Next action (Gate D: needs approval; nothing done yet)
 
-- **Gate C is complete.** Do not rerun `evaluate_heldout.py`, change the
-  champion, or tune anything.
-- **Remaining Q3 deliverables, all free:**
-  - the report, covering the model and its race, the runs and spend, the A/B
-    variance result, the incumbent verdict, and what went wrong;
-  - `finding.md`;
-  - the Q3 review demo described in CLAUDE.md §9;
-  - the Gate D audit and packaging.
-- **Optional finding probes:** at most $0.75–1.00, each approved separately.
-  $3.99 estimated credit remains.
+- **The author fills in** the `Time spent` line in `report.md`. It is a
+  placeholder now.
+- **Proposed tag:** `git tag q3-first-result 5da1178`. That commit holds the
+  first committed working Q3 result: the frozen student scored at PUBLIC
+  −0.009607. The alternative is `54fdfbf`, the first loop champion.
+- **Proposed push:** `git push origin main`, then
+  `git push origin q3-first-result`.
+- **Proposed packaging:**
+  1. `../.venv/bin/python q2_backprop_neat/test_packaging.py` (from the repo
+     root);
+  2. `bash package_submission.sh`;
+  3. check the tarball's size and contents;
+  4. deliver it by file-sharing link, not email.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
