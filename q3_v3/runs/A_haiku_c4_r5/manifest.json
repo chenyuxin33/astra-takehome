@@ -1,0 +1,48 @@
+{
+ "run_id": "A_haiku_c4_r5",
+ "run_dir": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/A_haiku_c4_r5",
+ "client": "llm",
+ "model": "anthropic/claude-haiku-4.5",
+ "reasoning": null,
+ "generations": 12,
+ "candidates": 4,
+ "cap": 500000,
+ "command": [
+  "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/.venv/bin/python",
+  "safe_run.py",
+  "--client",
+  "llm",
+  "--generations",
+  "12",
+  "--candidates",
+  "4",
+  "--run-id",
+  "A_haiku_c4_r5"
+ ],
+ "cwd": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3",
+ "git_commit": "4133ae970bed0bb608c62fcd3468bd4aee6e5833",
+ "git_dirty": [
+  "?? q3_v3/diagnostics/formal_batches/formal_ab_20261102T103144Z_pairs5-5_llm.log"
+ ],
+ "shipped_sha256": {
+  "evo/loop.py": "0a050bf3014e6a49149d4760a257892aeac4de0e550942d1e2f224bbfe50b58c",
+  "evo/budget.py": "4ea1cb61c9ebdac55a56724d690c93081f3b6181d4fb627cd7820ee2159a893c",
+  "evo/llm_client.py": "9082ea5bc9e004fdae4cfc155b4d7877cbe17ca2859e3dea67752a7b10d0027b",
+  "evo/mock_client.py": "9f42bfd172df5478366479bf7a39fba402029a2f615f24d67f29bcba0d54b2fd",
+  "tasks/ellipses.py": "fb40c2e7c8700a80319867c15f78b8933adc1228efe6232be6cda5a74dc8ed32",
+  "data.py": "82b9034e3a774053ffd398432ae1099e5ae384a3734330fa914f2190ba7d02cb"
+ },
+ "python": "3.13.16",
+ "platform": "macOS-26.6-arm64-arm-64bit-Mach-O",
+ "versions": {
+  "numpy": "2.5.4",
+  "openai": "3.42.0",
+  "matplotlib": "3.11.2"
+ },
+ "spend_guard": {
+  "spent_before_est_usd": 4.849257,
+  "run_upper_bound_usd": 0.87552,
+  "limit_usd": 9.0
+ },
+ "started_utc": "2026-11-02T10:31:45+00:00"
+}

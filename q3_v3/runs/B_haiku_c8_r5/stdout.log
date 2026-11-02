@@ -1,0 +1,19 @@
+task=ellipses client=openrouter:anthropic/claude-haiku-4.5 cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0237  valid 8/8  tokens 17,181
+  gen   1  best -0.0237  valid 8/8  tokens 51,022
+  gen   2  best -0.0237  valid 8/8  tokens 85,737
+  gen   3  best -0.0226  valid 8/8  tokens 119,693
+  gen   4  best -0.0224  valid 8/8  tokens 153,238
+  gen   5  best -0.0221  valid 8/8  tokens 186,420
+  gen   6  best -0.0206  valid 8/8  tokens 219,787
+  gen   7  best -0.0200  valid 8/8  tokens 253,887
+  gen   8  best -0.0200  valid 8/8  tokens 288,673
+  gen   9  best -0.0200  valid 8/8  tokens 323,709
+  gen  10  best -0.0199  valid 8/8  tokens 358,382
+  gen  11  best -0.0199  valid 8/8  tokens 392,648
+
+best score: -0.0199
+budget    : 96 calls, 292,248 in + 100,400 out = 392,648 tokens (79% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/B_haiku_c8_r5/best.py
