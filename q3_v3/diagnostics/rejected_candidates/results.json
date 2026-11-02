@@ -1,0 +1,115 @@
+{
+ "commit": "363e3fc8936b1b15cf80edd1941474cd3a2c4643",
+ "runs": [
+  {
+   "run_id": "A_haiku_c4_r1",
+   "responses": 48,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.018817919869676937
+  },
+  {
+   "run_id": "B_haiku_c8_r1",
+   "responses": 96,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.014905374397404823
+  },
+  {
+   "run_id": "A_haiku_c4_r2",
+   "responses": 48,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.016598167235828083
+  },
+  {
+   "run_id": "B_haiku_c8_r2",
+   "responses": 96,
+   "multi_block": 0,
+   "rejected": [
+    {
+     "seq": 40,
+     "generation": 4,
+     "output_tokens": 1073,
+     "n_blocks": 1,
+     "reason": "runtime:TypeError: '>' not supported between instances of 'complex' and 'float'",
+     "first_block_chars": 1915
+    }
+   ],
+   "run_champion_public": -0.015394570524087436
+  },
+  {
+   "run_id": "A_haiku_c4_r3",
+   "responses": 48,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.01236179701206235
+  },
+  {
+   "run_id": "B_haiku_c8_r3",
+   "responses": 96,
+   "multi_block": 2,
+   "rejected": [
+    {
+     "seq": 29,
+     "generation": 3,
+     "output_tokens": 1038,
+     "n_blocks": 2,
+     "reason": "module_exception: NameError: name 'rho' is not defined",
+     "first_block_chars": 33,
+     "later_block": {
+      "index": 2,
+      "chars": 1821,
+      "would_be_public_score": -0.03782287529504032,
+      "would_beat_run_champion": false
+     }
+    },
+    {
+     "seq": 43,
+     "generation": 5,
+     "output_tokens": 899,
+     "n_blocks": 1,
+     "reason": "runtime:TypeError: '<' not supported between instances of 'complex' and 'float'",
+     "first_block_chars": 1965
+    },
+    {
+     "seq": 48,
+     "generation": 5,
+     "output_tokens": 1173,
+     "n_blocks": 2,
+     "reason": "module_exception: NameError: name 'rho' is not defined",
+     "first_block_chars": 34,
+     "later_block": {
+      "index": 2,
+      "chars": 2248,
+      "would_be_public_score": -0.023587210633966262,
+      "would_beat_run_champion": false
+     }
+    }
+   ],
+   "run_champion_public": -0.013005019992796544
+  },
+  {
+   "run_id": "A_haiku_c4_r4",
+   "responses": 48,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.019443913186074236
+  },
+  {
+   "run_id": "B_haiku_c8_r4",
+   "responses": 96,
+   "multi_block": 0,
+   "rejected": [],
+   "run_champion_public": -0.013497963501877581
+  }
+ ],
+ "totals": {
+  "responses": 576,
+  "rejected": 4,
+  "multi_block_responses": 2,
+  "rejected_multi_block": 2,
+  "rejected_multi_block_with_scorable_later_block": 2,
+  "later_block_would_beat_run_champion": 0
+ }
+}
