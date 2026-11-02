@@ -1,8 +1,8 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: arms frozen. Pairs 1–3 are done (`54fdfbf`, `0bd3e60`, `e2d82d4`).
-Amendment 1, on failed runs, is adopted (`4782286` text, `fc771e8` code).
-Pair 4 is proposed and awaits approval.** The earlier draft (`1189bae`, `b63deb0`) planned
+**Status: arms frozen. Pairs 1–4 are done (`54fdfbf`, `0bd3e60`, `e2d82d4`,
+`63585b1`). Amendment 1, on failed runs, is adopted (`4782286` text, `fc771e8`
+code). Pair 5, the last planned pair, is proposed and awaits approval.** The earlier draft (`1189bae`, `b63deb0`) planned
 Haiku against Sonnet 5; the Sonnet smoke changed that (see "Why not Sonnet").
 The shipped client is not modified for Sonnet. Settled cost is unknown; every
 $ is a local estimate at the `spend.py` rates.
@@ -264,23 +264,40 @@ Interim status: PENDING, with 4 of 4 runs completed
 - **Interim status:** PENDING, with 6 of 6 runs completed
   (`analysis/ab_interim_pair3/`).
 
-## Pair 4 (A4, B4): proposed, awaiting approval
+## Pair 4 (done)
+
+| | A4 (4 candidates) | B4 (8 candidates) |
+|---|---|---|
+| estimated cost | $0.4209 | $0.7497 |
+| tokens / share of the cap | 207,601 / 41.5% | 369,248 / 73.8% |
+| PUBLIC / validation | −0.019444 / −0.019873 | −0.013498 / −0.013881 |
+| audit | PASS | PASS |
+
+- **Spend guard, checked before the run.** Before A4: $3.68 + $0.88 = $4.56.
+  Before B4: about $4.10 + $1.75 = $5.85. Both were under the $9.00 guard.
+- **Interim status:** PENDING, with 8 of 8 runs completed
+  (`analysis/ab_interim_pair4/`).
+
+## Pair 5 (A5, B5): proposed, awaiting approval (the last planned pair)
 
 Run in your own terminal, from `q3_v3/`, with the key set:
 ```
-bash formal_ab.sh 4 4
+bash formal_ab.sh 5 5
 ```
 
-| | A4 | B4 | pair 4 |
+| | A5 | B5 | pair 5 |
 |---|---|---|---|
-| expected (mean of pairs 1–3) | $0.41 | $0.80 | **$1.22** |
+| expected (mean of pairs 1–4) | $0.41 | $0.79 | **$1.20** |
 | worst case | $0.88 | $1.75 | **$2.63** |
 
 - **Spend guard.** Both sums are under the $9.00 guard:
-  - before A4: $3.68 + $0.88 = $4.56;
-  - before B4: about $4.09 + $1.75 = $5.84.
-- **Stops inside the pair, and the cap.** Same as before. If B4 exhausts the
+  - before A5: $4.85 + $0.88 = $5.73;
+  - before B5: about $5.26 + $1.75 = $7.01.
+- **Stops inside the pair, and the cap.** Same as before. If B5 exhausts the
   500K cap, it is a formal failure of arm B under Amendment 1.
+- **Once pair 5 completes,** there are 10 runs. If all of them completed, the
+  primary comparison becomes COMPLETE. The final run is
+  `analyze_ab.py` without `--allow-partial`.
 
 ## Still unverified
 

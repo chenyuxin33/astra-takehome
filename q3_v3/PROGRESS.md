@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Pairs 1–3 are done and committed (`54fdfbf`,
-`0bd3e60`, `e2d82d4`). Estimated spend is $3.6786; settled cost is
-unknown. Stopped for operational review; pair 4 is not approved.
+Last updated: 2026-11-02. Pairs 1–4 are done and committed (`54fdfbf`,
+`0bd3e60`, `e2d82d4`, `63585b1`). Estimated spend is $4.8493; settled
+cost is unknown. Stopped for the final operational review before pair 5.
 
 ## Hard rules in force
 
@@ -34,10 +34,10 @@ unknown. Stopped for operational review; pair 4 is not approved.
 
 | | |
 |---|---|
-| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652; B2 401,812; A3 222,023 (164,124 / 57,899); B3 380,943 (282,000 / 98,943) |
-| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $3.6786 (smokes $0.0299 + formal $3.6487) |
+| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652; B2 401,812; A3 222,023; B3 380,943; A4 207,601 (154,268 / 53,333); B4 369,248 (274,128 / 95,120) |
+| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $4.8493 (smokes $0.0299 + formal $4.8193) |
 | provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
-| paid calls made | 434 (2 smokes + 3 × (48 + 96)) |
+| paid calls made | 578 (2 smokes + 4 × (48 + 96)) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
@@ -108,31 +108,44 @@ Sonnet smoke:
 | `B_haiku_c8_r2` | 96 | 296,040 / 105,772 | 0.8249 | 80.4% | −0.015395 | −0.015812 | PASS |
 | `A_haiku_c4_r3` | 48 | 164,124 / 57,899 | 0.4536 | 44.4% | −0.012362 | −0.012220 | PASS |
 | `B_haiku_c8_r3` | 96 | 282,000 / 98,943 | 0.7767 | 76.2% | −0.013005 | −0.013074 | PASS |
+| `A_haiku_c4_r4` | 48 | 154,268 / 53,333 | 0.4209 | 41.5% | −0.019444 | −0.019873 | PASS |
+| `B_haiku_c8_r4` | 96 | 274,128 / 95,120 | 0.7497 | 73.8% | −0.013498 | −0.013881 | PASS |
 
-- **Completion:** 6 of 6 attempted runs completed; there are no formal
+- **Completion:** 8 of 8 attempted runs completed; there are no formal
   failures.
 - **Logs agree.** For every run, the terminal, `token_log` and `call_usage`
   match call for call. No errors, no unlogged calls, no output at the
   2,048-token cap.
-- **Invalid candidates, 4 of 432 formal responses, all in B.** None
-  affected a champion.
-  - Two (B2 generation 4, B3 generation 5) were generated code that compared
-    a complex number with `>` or `<`.
-  - Two (B3 generations 3 and 5) were multi-block responses. The shipped
-    `extract_code` takes the first fenced block, which was a one-line snippet
-    (`p = (1.0 - rho) * …`), so the module-level code failed with
-    `NameError: rho`. The full programs in the second blocks would have
-    scored −0.0378 and −0.0236.
-  - This is shipped-loop behaviour. It is not changed.
-- **Survivor-conditioned secondary** (`analysis/ab_interim_pair3/`):
-  - B − A: median +0.00169, mean +0.00149; permutation p = 0.50 over 20
-    relabellings; bootstrap 95% CI [−0.0030, +0.0058].
-  - A3 (−0.0124) is the best single run so far. A's IQR (0.0032) is about
-    2.7× B's (0.0012).
-  - None of this is evidence at n = 3, and none of it was used to decide
-    whether to continue.
-- **Token-cap headroom for B is stable:** 400,269, 401,812 and 380,943 tokens,
-  between 98K and 119K below the 500K cap.
+- **Rejected candidates, 4 of 576 formal responses, all in B.** The
+  diagnostic `rejected_candidates.py` (`527c6e8`) and
+  `diagnostics/rejected_candidates/` record them. None affected a champion.
+  - Two were generated-code bugs: a complex number compared with `>` or `<`.
+  - Two were multi-block responses (see the observation below).
+- **Survivor-conditioned secondary** (`analysis/ab_interim_pair4/`):
+  - B − A: median +0.00351, mean +0.00261; permutation p = 0.171 over 70
+    relabellings; bootstrap 95% CI [−0.0018, +0.0059].
+  - A's IQR is 0.0034 and B's is 0.0017.
+  - None of this is evidence at n = 4, and it was not used to decide whether
+    to continue.
+- **Token-cap headroom for B is stable:** 400,269, 401,812, 380,943 and
+  369,248 tokens, between 98K and 131K below the 500K cap.
+
+## Observation preserved: multi-block responses and the shipped `extract_code`
+
+The shipped `evo/loop.py::extract_code` takes the first fenced code block of a
+response.
+- **Rate:** in 2 of 576 formal responses so far (both in `B_haiku_c8_r3`,
+  sequences 29 and 48), Haiku put a one-line snippet first, for example
+  `p = (1.0 - rho) * …`, and the full program second. The extracted snippet
+  failed at module level with `NameError: rho`, so the loop dropped the
+  candidate.
+- **Effect so far:** the full programs would have scored −0.0378 and −0.0236
+  on PUBLIC. Neither would have beaten its run's champion (−0.0130).
+- **Not changed:** the shipped loop stays as it is, and the formal runs
+  measure it as it is.
+- **Evidence:** `diagnostics/rejected_candidates/` and its script.
+- **Use:** it is a candidate for the Q3 finding. Any probe of it is optional
+  and needs separate approval.
 
 ## Gate A Amendment 1 (adopted before pair 2; supersedes the proposal at `9906a41`)
 
@@ -150,9 +163,11 @@ Sonnet smoke:
 
 ## Next action (needs a decision)
 
-- **Operational review of pair 3 is done.** Pair 4 is proposed in
-  `GATE_A_DRAFT.md`, not approved: `bash formal_ab.sh 4 4`, expected about
-  $1.22, worst case $2.63.
-- **After any approved pair,** I audit, reconcile, run the failure-aware
-  interim analysis with the key unset, commit, and stop.
+- **Final operational review of pair 4 is done.** Pair 5, the last planned
+  pair, is proposed in `GATE_A_DRAFT.md` and is not approved:
+  `bash formal_ab.sh 5 5`, expected about $1.20, worst case $2.63.
+- **After pair 5,** I audit and reconcile, then run the final
+  `analyze_ab.py` without `--allow-partial` and a fresh
+  `rejected_candidates.py` into a new output directory. Then I commit and
+  stop.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
