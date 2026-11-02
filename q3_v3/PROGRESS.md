@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Both paid smokes are done and audited, at
-$0.0299 estimated (settled unknown). Waiting for Gate A approval; no formal
-run has started.
+Last updated: 2026-11-02. The Gate A arms are frozen: Haiku with 4 candidates
+against 8. The tooling is committed (`0706e4d`). Waiting for approval of the
+first pair, A1/B1. No formal run has started.
 
 ## Hard rules in force
 
@@ -27,7 +27,8 @@ run has started.
 | student V2, frozen at `bdbe031` | `student.py` sha256 `3f4115e6…`; `test_student.py` 16/16; `STUDENT_PROTOCOL.md` |
 | student scores | validation −0.009805; PUBLIC −0.009607 (`diagnostics/student/`) |
 | mock preflight | `runs/mock_preflight_01` (audit PASS), `audits/`, `diagnostics/mock_preflight_01/` |
-| draft Gate A | `GATE_A_DRAFT.md` (Arm B not frozen) |
+| Gate A arms frozen, statistic definitions fixed | `GATE_A_DRAFT.md` (`2261ec1` definitions; final text in the next commit) |
+| Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 59/59 (`0706e4d`) |
 
 ## Spend
 
@@ -99,10 +100,12 @@ Sonnet smoke:
 
 ## Next action (needs a decision)
 
-- **Gate A.** Approve `GATE_A_DRAFT.md`: Haiku, 4 candidates against 8, 5 runs
-  each, interleaved, about $6.32 estimated. Or pick the cheaper arm B,
-  `--candidates 2`, at about $3.16.
-- **After approval, free steps first.** Write and test `analyze_ab.py` and
-  `formal_ab.sh`, then commit them. The user then runs `formal_ab.sh` in their
-  terminal, because the agent's shell has no key.
+- **Approval for pair 1 only.** The user runs, in their own terminal from
+  `q3_v3/` with the key set, `bash formal_ab.sh 1 1`. Expected cost $1.26,
+  worst case $2.63.
+- **Then the agent**, with the key unset, runs `analyze_ab.py --allow-partial`,
+  re-estimates the remaining pairs, commits the artifacts, and stops before
+  pair 2.
+- **Sonnet.** The client is not modified for Sonnet. The truncation stays a
+  documented failed smoke and a candidate for the finding.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.

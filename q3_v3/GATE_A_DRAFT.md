@@ -1,10 +1,11 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: proposed, not approved.** The earlier draft (git history, `1189bae`
-and `b63deb0`) planned Haiku against Sonnet 5. The paid smokes changed that:
-Sonnet 5 at the shipped settings can't be used as arm B (see "Why not Sonnet").
-Every paid run needs explicit approval first (CLAUDE.md §5). Settled cost is
-unknown; every $ below is a local estimate at the `spend.py` rates.
+**Status: the arms are frozen and the tooling is committed (`0706e4d`). Approval
+is requested for the first pair (A1, B1) only.** No formal run has started.
+The earlier draft (`1189bae`, `b63deb0`) planned Haiku against Sonnet 5. The
+Sonnet smoke changed that (see "Why not Sonnet"). The shipped client is not
+modified for Sonnet. Settled cost is unknown; every $ below is a local
+estimate at the `spend.py` rates.
 
 ## What the smokes established (all preserved and audited)
 
@@ -47,34 +48,52 @@ spread?
 Doubling candidates also doubles tokens per run. So this compares breadth at
 twice the cost; it is not an equal-cost comparison.
 
-## Arms (identical except `--candidates`)
+## Arms (frozen; identical except `--candidates`)
 
-| arm | runs | command (from `q3_v3/`, in a shell that holds the key) |
-|---|---|---|
-| A, shipped default | 5 | `env -u EVO_MODEL -u EVO_REASONING ../.venv/bin/python safe_run.py --client llm --run-id A_haiku_c4_r<k>` |
-| B, one setting | 5 | `env -u EVO_MODEL -u EVO_REASONING ../.venv/bin/python safe_run.py --client llm --candidates 8 --run-id B_haiku_c8_r<k>` |
+| arm | run IDs | model | generations | candidates | reasoning | cap |
+|---|---|---|---|---|---|---|
+| A, shipped default | `A_haiku_c4_r1` … `r5` | `anthropic/claude-haiku-4.5` (EVO_MODEL unset) | 12 | 4 | unset | 500,000 |
+| B, one setting | `B_haiku_c8_r1` … `r5` | same | 12 | **8** | unset | 500,000 |
 
-**Shared settings:** model `anthropic/claude-haiku-4.5`; 12 generations; cap
-500,000 tokens; no reasoning setting.
+**Exact command.** Run it from `q3_v3/`, in your own terminal, with
+`OPENROUTER_API_KEY` set. My shell has no key. For pair k:
 
-**Order.** Interleaved: A1 B1 A2 B2 … A5 B5. Proposed delivery is
-`formal_ab.sh`, a free script to write after approval. You run it in your
-terminal. It:
-- calls `safe_run.py` for each run in that order;
-- stops at the first non-zero exit, whether from the spend guard, a provider
-  error or a missing champion;
-- never retries.
+```
+bash formal_ab.sh k k
+```
 
-After each run, or after the batch, I run `audit_run.py` and `spend_audit.py`
-with `env -u OPENROUTER_API_KEY`.
+For each pair, `formal_ab.sh` runs these two lines, in this order:
+```
+../.venv/bin/python safe_run.py --client llm --generations 12 --candidates 4 --run-id A_haiku_c4_r<k>
+../.venv/bin/python safe_run.py --client llm --generations 12 --candidates 8 --run-id B_haiku_c8_r<k>
+```
+It runs them with EVO_MODEL and EVO_REASONING unset.
 
-**Identity check.** `analyze_ab.py` compares every `manifest.json` by script.
-The manifests must differ only in `run_id`, `run_dir`, `candidates`,
-`command`, times and `spend_guard`. Commit, model, reasoning and shipped-file
-hashes must be equal. The script fails loudly otherwise.
+After each run it does three things:
+- runs `audit_run.py` with the key unset;
+- runs `analyze_ab.py --check-run`, the 1.5× plan-stop;
+- prints `spend_audit.py`.
 
-**No seed control.** The client sets no temperature or seed, so replicates are
-independent draws at the provider's defaults.
+It stops at the first non-zero exit and never retries. It keeps every run
+and writes a log to `diagnostics/formal_batches/`.
+
+**Run order.** A1 B1 A2 B2 … A5 B5. Each pair needs its own approval; this
+request covers **pair 1 only**.
+
+**Clean tree.** Launch from a clean, committed tree. `analyze_ab.py`
+rejects any manifest whose `git_dirty` lists anything other than untracked
+run, audit, batch-log or analysis output.
+
+**Identity check.** `analyze_ab.py` compares every manifest field. Only these
+may differ: `run_id`, `run_dir`, `candidates`, `command`, `started_utc`,
+`spend_guard`, `git_dirty` (untracked output only) and `git_commit`.
+Different commits are allowed only if they contain the same run code. The
+check also verifies that the model, reasoning, generations, cap, shipped-file
+hashes, versions and platform are equal, and that the command is exactly the
+`safe_run.py` line above.
+
+**No seed control.** Replicates are independent draws at the provider's
+default sampling.
 
 ## Evidence (fixed now)
 
@@ -128,12 +147,10 @@ measures.
 its run INVALID. The run is preserved and reported. No lower-ranked candidate
 is substituted, and any replacement run needs approval.
 
-**Free steps before the first formal run, needing no further approval:**
-- `analyze_ab.py`, which does the identity check, the statistics, validation
-  scores and the per-run table, tested on mock runs in a temporary directory;
-- `formal_ab.sh`.
-
-Both are committed before any formal run.
+**Tooling.** The tooling is done and tested:
+- `formal_ab.sh`;
+- `analyze_ab.py` (identity check, per-run table, the statistics above);
+- `test_ab.py`, 59/59 with mock fixtures only.
 
 ## Budget (local estimates; settled cost unknown)
 
@@ -161,6 +178,24 @@ Both are committed before any formal run.
   - the provider reports insufficient credit.
 - **Cheaper alternative for arm B.** `--candidates 2` costs about $0.21 a run,
   so the formal total would be about $3.16.
+
+## First pair (A1, B1): the approval requested now
+
+| | A1 (4 candidates) | B1 (8 candidates) | pair |
+|---|---|---|---|
+| calls | 48 | 96 | 144 |
+| expected cost | $0.42 | $0.84 | **$1.26** |
+| worst-case cost (8,000 in + 2,048 out per call) | $0.88 | $1.75 | **$2.63** |
+
+- **Spend guard.** Before A1: $0.03 + $0.88 ≤ $9.00. Before B1: about
+  $0.45 + $1.75 ≤ $9.00. Both pass.
+- **Stops inside the pair.** The pair stops early if:
+  - either run exits non-zero;
+  - an audit is not PASS;
+  - a run costs more than 1.5× its estimate (A > $0.63, B > $1.26).
+- **After the pair.** I audit, run `analyze_ab.py --allow-partial`,
+  re-estimate the remaining four pairs, and stop and ask before pair 2. I
+  also stop if the projected formal total exceeds $6.60.
 
 ## Still unverified
 
