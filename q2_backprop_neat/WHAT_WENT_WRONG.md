@@ -25,3 +25,18 @@ Entries are added when the problem is found and kept as they were written. The e
 - Wording that claimed held-out data was never loaded or untouched was corrected.
 
 **What remains true and is disclosed.** `datasets.get_dataset` is the frozen scaffold, unchanged since `d49f304`. Every call generates the whole dataset and returns all four arrays. `splits.py` keeps the train arrays and discards the held-out arrays without inspecting them. Avoiding that would mean editing `datasets.py`, which the assignment forbids.
+
+## Checks that assumed the pre-evaluation state (found at Gate D, 2026-11-01)
+
+**What happened.** The Gate D audit failed three checks right after the held-out evaluation:
+- `gatec_manifest.py --check` rebuilt the manifest's evidence flags from the current files. The results and report files now exist, while the manifest recorded them as absent at freeze time.
+- A `test_a2.py` isolation check asserted that no held-out file exists.
+- A `test_gatec.py` supersede test built its input from the current state, and that state now trips the "already evaluated" refusal.
+
+This repeats the A2 mistake (`9c146c5`): checks written for one stage of the lifecycle.
+
+**A slip while fixing it.** I first edited `gatec_manifest.py`, one of the frozen evaluation files whose sha256 is in the manifest. The audit's own rebuild comparison exposed the hash mismatch, and I reverted the edit with `git checkout` before any commit. No frozen code differs from `4ae2ed7`.
+
+**What was done.**
+- The tests now compare the state before and after the test.
+- `gate_d_audit.py` rebuilds the manifest and compares it, keeping the held-out file flags as frozen. It also reports the current flags, and asserts that every frozen code file is unchanged since the evaluation commit.
