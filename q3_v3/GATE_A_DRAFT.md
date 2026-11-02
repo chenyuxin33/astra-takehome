@@ -1,8 +1,8 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: arms frozen. Pair 1 is done (`54fdfbf`). Amendment 1, on failed
-runs, is adopted (`4782286` text, `fc771e8` code). Approval is requested for
-pair 2 (A2, B2) only.** The earlier draft (`1189bae`, `b63deb0`) planned
+**Status: arms frozen. Pairs 1 and 2 are done (`54fdfbf`, `0bd3e60`).
+Amendment 1, on failed runs, is adopted (`4782286` text, `fc771e8` code).
+Approval is requested for pair 3 (A3, B3) only.** The earlier draft (`1189bae`, `b63deb0`) planned
 Haiku against Sonnet 5; the Sonnet smoke changed that (see "Why not Sonnet").
 The shipped client is not modified for Sonnet. Settled cost is unknown; every
 $ is a local estimate at the `spend.py` rates.
@@ -231,30 +231,38 @@ cap.
 Interim status: PENDING (`analysis/ab_interim_pair1_amend1/`). n = 1 per
 arm, so no inference.
 
-## Pair 2 (A2, B2): the approval requested now
+## Pair 2 (done)
+
+| | A2 (4 candidates) | B2 (8 candidates) |
+|---|---|---|
+| estimated cost | $0.4113 | $0.8249 |
+| tokens / share of the cap | 200,652 / 40% | 401,812 / 80.4% |
+| PUBLIC / validation | −0.016598 / −0.016887 | −0.015395 / −0.015812 |
+| audit | PASS | PASS |
+
+Interim status: PENDING, with 4 of 4 runs completed
+(`analysis/ab_interim_pair2/`).
+
+## Pair 3 (A3, B3): the approval requested now
 
 Run in your own terminal, from `q3_v3/`, with the key set:
 ```
-bash formal_ab.sh 2 2
+bash formal_ab.sh 3 3
 ```
 
-| | A2 | B2 | pair 2 |
+| | A3 | B3 | pair 3 |
 |---|---|---|---|
-| expected (pair-1 actuals) | $0.37 | $0.81 | **$1.18** |
+| expected (mean of pairs 1–2) | $0.39 | $0.82 | **$1.21** |
 | worst case | $0.88 | $1.75 | **$2.63** |
 
-- **Spend guard.** Before A2: $1.21 + $0.88 ≤ $9.00. Before B2: about
-  $1.58 + $1.75 ≤ $9.00.
-- **Stops inside the pair.** The pair stops early on a non-zero exit, an
-  audit that isn't PASS, or a cost over 1.5× the estimate (A > $0.63,
-  B > $1.26).
-- **Cap risk (B2).** If B2 exhausts the shipped 500K cap, `formal_ab.sh`
-  stops with exit 5. Under Amendment 1, B2 is then a formal failure of arm B:
-  it is preserved and reported, never rerun or replaced, and the primary
-  comparison becomes INCOMPLETE. A capped B run costs about $1.01, which is
-  under its stop threshold.
+- **Spend guard.** Before A3: $2.45 + $0.88 ≤ $9.00. Before B3: about
+  $2.84 + $1.75 ≤ $9.00.
+- **Stops inside the pair.** As before: a non-zero exit, an audit that isn't
+  PASS, or a cost over 1.5× the estimate.
+- **Cap.** If B3 exhausts the 500K cap, it is a formal failure of arm B under
+  Amendment 1.
 - **After the pair.** I audit, reconcile, run the interim analysis and commit.
-  I stop before pair 3.
+  I stop before pair 4.
 
 ## Still unverified
 
