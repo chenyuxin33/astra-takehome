@@ -2,6 +2,8 @@
 
 Every number below cites the artifact it comes from. Paths are relative to `q2_backprop_neat/`, and run IDs are directories under `runs/`. **Held-out accuracy is the number that counts.** Every held-out number comes from the single frozen Gate C evaluation (`heldout_results.json`, `heldout_report.json`, commit `4ae2ed7`) of champions chosen on validation alone and frozen beforehand (`heldout_manifest.json`).
 
+**Time spent:** approximately 6 hours.
+
 ## 1. What I built
 
 **Refinement** (`refine.py`) runs inside the NEAT loop (`main.py`, `Evolution.evaluate`).
