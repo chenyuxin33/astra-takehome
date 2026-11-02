@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Pairs 1 and 2 are done and committed (`54fdfbf`,
-`0bd3e60`). Estimated spend is $2.4483; settled cost is unknown.
-Waiting for approval of pair 3 only.
+Last updated: 2026-11-02. Pairs 1–3 are done and committed (`54fdfbf`,
+`0bd3e60`, `e2d82d4`). Estimated spend is $3.6786; settled cost is
+unknown. Stopped for operational review; pair 4 is not approved.
 
 ## Hard rules in force
 
@@ -34,10 +34,10 @@ Waiting for approval of pair 3 only.
 
 | | |
 |---|---|
-| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652 (147,980 / 52,672); B2 401,812 (296,040 / 105,772) |
-| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $2.4483 (smokes $0.0299 + A1 $0.3719 + B1 $0.8102 + A2 $0.4113 + B2 $0.8249) |
+| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404; B1 400,269; A2 200,652; B2 401,812; A3 222,023 (164,124 / 57,899); B3 380,943 (282,000 / 98,943) |
+| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $3.6786 (smokes $0.0299 + formal $3.6487) |
 | provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
-| paid calls made | 290 (2 smokes + 48 + 96 + 48 + 96) |
+| paid calls made | 434 (2 smokes + 3 × (48 + 96)) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
@@ -106,21 +106,33 @@ Sonnet smoke:
 | `B_haiku_c8_r1` | 96 | 297,792 / 102,477 | 0.8102 | 80.1% | −0.014905 | −0.015428 | PASS |
 | `A_haiku_c4_r2` | 48 | 147,980 / 52,672 | 0.4113 | 40.1% | −0.016598 | −0.016887 | PASS |
 | `B_haiku_c8_r2` | 96 | 296,040 / 105,772 | 0.8249 | 80.4% | −0.015395 | −0.015812 | PASS |
+| `A_haiku_c4_r3` | 48 | 164,124 / 57,899 | 0.4536 | 44.4% | −0.012362 | −0.012220 | PASS |
+| `B_haiku_c8_r3` | 96 | 282,000 / 98,943 | 0.7767 | 76.2% | −0.013005 | −0.013074 | PASS |
 
-- **Completion:** 4 of 4 attempted runs completed; there are no formal
+- **Completion:** 6 of 6 attempted runs completed; there are no formal
   failures.
 - **Logs agree.** For every run, the terminal, `token_log` and `call_usage`
   match call for call. No errors, no unlogged calls, no output at the
   2,048-token cap.
-- **One invalid candidate (B2, generation 4).** The generated code produced a
-  complex number and compared it with `>`. The shipped evaluator scored it
-  −inf. That is optimizer behaviour, not a harness fault.
-- **Survivor-conditioned secondary** (`analysis/ab_interim_pair2/`):
-  B − A = +0.00256 on PUBLIC and +0.00238 on validation, with n = 2 per arm.
-  p = 0.333 is the minimum attainable here, so this is not evidence. It was
-  not used to decide whether to continue.
-- **Token-cap headroom for B is stable:** about 98–100K below the 500K cap in
-  both runs.
+- **Invalid candidates, 4 of 432 formal responses, all in B.** None
+  affected a champion.
+  - Two (B2 generation 4, B3 generation 5) were generated code that compared
+    a complex number with `>` or `<`.
+  - Two (B3 generations 3 and 5) were multi-block responses. The shipped
+    `extract_code` takes the first fenced block, which was a one-line snippet
+    (`p = (1.0 - rho) * …`), so the module-level code failed with
+    `NameError: rho`. The full programs in the second blocks would have
+    scored −0.0378 and −0.0236.
+  - This is shipped-loop behaviour. It is not changed.
+- **Survivor-conditioned secondary** (`analysis/ab_interim_pair3/`):
+  - B − A: median +0.00169, mean +0.00149; permutation p = 0.50 over 20
+    relabellings; bootstrap 95% CI [−0.0030, +0.0058].
+  - A3 (−0.0124) is the best single run so far. A's IQR (0.0032) is about
+    2.7× B's (0.0012).
+  - None of this is evidence at n = 3, and none of it was used to decide
+    whether to continue.
+- **Token-cap headroom for B is stable:** 400,269, 401,812 and 380,943 tokens,
+  between 98K and 119K below the 500K cap.
 
 ## Gate A Amendment 1 (adopted before pair 2; supersedes the proposal at `9906a41`)
 
@@ -138,8 +150,9 @@ Sonnet smoke:
 
 ## Next action (needs a decision)
 
-- **Approve pair 3 only.** In your terminal, with the key set, run
-  `bash formal_ab.sh 3 3`. Expected about $1.21, worst case $2.63.
-- **Then I** audit, reconcile, run the failure-aware interim analysis with
-  the key unset, commit, and stop before pair 4.
+- **Operational review of pair 3 is done.** Pair 4 is proposed in
+  `GATE_A_DRAFT.md`, not approved: `bash formal_ab.sh 4 4`, expected about
+  $1.22, worst case $2.63.
+- **After any approved pair,** I audit, reconcile, run the failure-aware
+  interim analysis with the key unset, commit, and stop.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.

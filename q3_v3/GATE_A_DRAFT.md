@@ -1,8 +1,8 @@
 # Q3 Gate A: proposal for approval (no formal run has started)
 
-**Status: arms frozen. Pairs 1 and 2 are done (`54fdfbf`, `0bd3e60`).
+**Status: arms frozen. Pairs 1–3 are done (`54fdfbf`, `0bd3e60`, `e2d82d4`).
 Amendment 1, on failed runs, is adopted (`4782286` text, `fc771e8` code).
-Approval is requested for pair 3 (A3, B3) only.** The earlier draft (`1189bae`, `b63deb0`) planned
+Pair 4 is proposed and awaits approval.** The earlier draft (`1189bae`, `b63deb0`) planned
 Haiku against Sonnet 5; the Sonnet smoke changed that (see "Why not Sonnet").
 The shipped client is not modified for Sonnet. Settled cost is unknown; every
 $ is a local estimate at the `spend.py` rates.
@@ -208,8 +208,10 @@ cap.
 | optional finding probes (separately approved) | | | ≤ 0.75 | |
 | failure/recovery reserve (not planned spend) | | | ≥ 2.90 | |
 
-- **Hard guard (code).** Estimated spend plus the next run's upper bound must
-  stay ≤ $9.00. At the last B run, the projection is about $5.5 + $1.75.
+- **Hard guard (code).** `safe_run.py` refuses a run if the estimated spend
+  so far plus that run's worst-case upper bound would go over $9.00. A run
+  starts only when that sum is at or under $9.00. At the last B run the
+  projection is about $5.5 + $1.75 = $7.25, which is under $9.00.
 - **Plan stop.** After the first pair (A1 B1), recompute the per-run
   estimates. Stop and ask if:
   - the projected formal total exceeds $6.60;
@@ -243,26 +245,42 @@ arm, so no inference.
 Interim status: PENDING, with 4 of 4 runs completed
 (`analysis/ab_interim_pair2/`).
 
-## Pair 3 (A3, B3): the approval requested now
+## Pair 3 (done)
+
+| | A3 (4 candidates) | B3 (8 candidates) |
+|---|---|---|
+| estimated cost | $0.4536 | $0.7767 |
+| tokens / share of the cap | 222,023 / 44.4% | 380,943 / 76.2% |
+| PUBLIC / validation | −0.012362 / −0.012220 | −0.013005 / −0.013074 |
+| audit | PASS | PASS |
+
+- **Spend guard, checked before the run (wording corrected).** Both sums were
+  under the $9.00 guard:
+  - before A3: $2.45 + $0.88 = $3.33;
+  - before B3: about $2.84 + $1.75 = $4.59.
+
+  The pair-3 text committed at `b6fdc51` wrote these as "≤ $9.00", which
+  means the same thing but was easy to misread.
+- **Interim status:** PENDING, with 6 of 6 runs completed
+  (`analysis/ab_interim_pair3/`).
+
+## Pair 4 (A4, B4): proposed, awaiting approval
 
 Run in your own terminal, from `q3_v3/`, with the key set:
 ```
-bash formal_ab.sh 3 3
+bash formal_ab.sh 4 4
 ```
 
-| | A3 | B3 | pair 3 |
+| | A4 | B4 | pair 4 |
 |---|---|---|---|
-| expected (mean of pairs 1–2) | $0.39 | $0.82 | **$1.21** |
+| expected (mean of pairs 1–3) | $0.41 | $0.80 | **$1.22** |
 | worst case | $0.88 | $1.75 | **$2.63** |
 
-- **Spend guard.** Before A3: $2.45 + $0.88 ≤ $9.00. Before B3: about
-  $2.84 + $1.75 ≤ $9.00.
-- **Stops inside the pair.** As before: a non-zero exit, an audit that isn't
-  PASS, or a cost over 1.5× the estimate.
-- **Cap.** If B3 exhausts the 500K cap, it is a formal failure of arm B under
-  Amendment 1.
-- **After the pair.** I audit, reconcile, run the interim analysis and commit.
-  I stop before pair 4.
+- **Spend guard.** Both sums are under the $9.00 guard:
+  - before A4: $3.68 + $0.88 = $4.56;
+  - before B4: about $4.09 + $1.75 = $5.84.
+- **Stops inside the pair, and the cap.** Same as before. If B4 exhausts the
+  500K cap, it is a formal failure of arm B under Amendment 1.
 
 ## Still unverified
 
