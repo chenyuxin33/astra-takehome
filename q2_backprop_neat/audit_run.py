@@ -5,8 +5,9 @@
     python audit_run.py --expect-static-crash --prefix a2_
 
 Reads only the run's own artifacts, re-derives each quantity with its own
-parsing, and exits non-zero if any check fails. Read-only; touches no
-held-out data (it reads fit / validation only, through champion_io).
+parsing, and exits non-zero if any check fails. Read-only; computes nothing
+on held-out data (it uses fit / validation only, through champion_io and
+splits.py, which discards the held-out part).
 
 --inherit shuffled runs are checked without shuffle.py: on every refined
 evaluation the logged theta_used values must hash to theta_used, each

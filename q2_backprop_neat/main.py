@@ -36,7 +36,9 @@ Ranking rules (fixed; test_q2.py checks each one):
 Every evaluation is frozen as an immutable snapshot (genotype as inherited,
 theta used, losses, accuracies, hashes); the hall of fame holds the top
 --hall-size snapshots by fitness, and the champion is the hall snapshot with
-the best VALIDATION accuracy (splits.py). Held-out data is never loaded here.
+the best VALIDATION accuracy (splits.py). Nothing here uses the held-out split:
+splits.fit_val returns fit / validation only (datasets.get_dataset generates the
+whole dataset; splits.py discards the held-out part).
 
 Writes to runs/<run-id>/ (which must not exist yet):
     args.json, run_meta.json, split.json, neat_config.ini

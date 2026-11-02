@@ -5,9 +5,9 @@
   "capped_genome.py": "399685617ca6c11da43f1588224f3e73c18b56f4b211263b77526ec73849c196",
   "champion_io.py": "2a784b827dd7fa0f221b681e7b15bccb0d1907cc4effa45a99e7a43cbf94909d",
   "datasets.py": "53cd4e4ced7162fef486e8b2c7b0bab47fd9412415d5972d7ea1a36819c0234e",
-  "evaluate_heldout.py": "80be2388e35e8f90ae2c43e9bf55ed180259c743be8f9e6adbd8f72534970bb7",
-  "gatec_manifest.py": "5bdddf51c0547c4772cbf1afd38780243e8635138f1d022e401dad11cfbb35fc",
-  "main.py": "ca5b24c0941130df483299734065d9fe8fa0dd3f133220c89d2ad1391e2e6a4e",
+  "evaluate_heldout.py": "8e3e81a9567f9d7b7f01d742011c37186caf68a1b392395fb20a91383a8a4c42",
+  "gatec_manifest.py": "6c8db65c32cab016a7cced5c00efb898cacd4fdfdd18e7790d45fa7b5c17df8c",
+  "main.py": "191b74c9653fad22ff42bc5299d427f0ca4cca36ef7a46b3a6c2033870c134d5",
   "neat_config.ini": "4f2f095f14ec3690f4837a99d544247124ab86f027a9f9cfc6cffc0f5e0b97be",
   "network.py": "e1ca632bbfc9fcc7193fbbf4343b954933a63ad966c1552405b1f88a8ea2b46f",
   "refine.py": "0b4f9876e7cf4aa049a0aff64d60334115cc6ced32ca572056b84bedf2d0aee9",
@@ -49,12 +49,18 @@
   "seed": 20260731,
   "test_fraction": 0.3
  },
- "heldout_unused_evidence": {
+ "heldout_access_evidence": {
+  "disclosure": {
+   "influence": "No champion predictions or held-out performance metrics were computed before Gate C, and held-out data did not influence training, hyperparameters, champion selection or reporting choices.",
+   "scaffold_generation": "datasets.get_dataset (frozen scaffold, unchanged since d49f304) generates the whole dataset and returns all four arrays on every call; splits.py, used by every run, by load_champion and by the tests, keeps the train arrays and discards the held-out arrays without inspecting them. Avoiding that would require editing datasets.py, which the assignment forbids.",
+   "test_only_overlap_check": "From d8354d1 (2026-11-01) until the Gate C disclosure correction (the commit that adds this text), every run of test_q2.py called datasets.get_dataset('spiral') and bound the real held-out input and label arrays to assert that no held-out point appears in the train split and to print the held-out size. It computed no champion prediction and no performance metric. The check was removed from test_q2.py; the same assertion now runs once inside evaluate_heldout.py, after every pre-evaluation check and before any prediction."
+  },
   "files_naming_heldout_arrays": [
    "datasets.py",
-   "evaluate_heldout.py",
-   "test_q2.py"
+   "evaluate_heldout.py"
   ],
+  "heldout_failure_exists": false,
+  "heldout_report_exists": false,
   "heldout_results_exists": false,
   "run_artifacts_with_heldout_fields": 0
  },
@@ -9806,5 +9812,9 @@
    "unconstrained_best_single": "a1_a200x05_lamarck_xor_s2"
   }
  },
- "status": "frozen before held-out evaluation"
+ "status": "frozen before held-out evaluation",
+ "supersedes": {
+  "manifest_sha256": "bf67459544693c59bce9539535a02ef6174575a7d24008c46728594540666de1",
+  "reason": "correct the held-out access record: the earlier evidence did not disclose the test-only overlap check that loaded the real held-out arrays (see heldout_access_evidence.disclosure); membership, selections, rules and data are unchanged"
+ }
 }

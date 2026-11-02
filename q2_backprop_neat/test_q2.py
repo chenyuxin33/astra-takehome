@@ -454,16 +454,19 @@ check("budget.py and datasets.py unchanged since the scaffold",
 
 # --------------------------------------------------------------------------
 section("Issue 7 — held-out isolation, splits, determinism")
+# The real held-out arrays are never taken here (until the Gate C disclosure correction a
+# train / held-out overlap check did take them; that assertion now runs once, in
+# evaluate_heldout.py). The split recipe is checked through datasets.py's own constants.
+import datasets as DS  # noqa: E402
 fit_idx, val_idx = split_indices("spiral")
-X_tr, y_tr, X_te, y_te = get_dataset("spiral")   # test-only: overlap check, no metrics
-check("fit and validation indices are disjoint and cover the train split",
-      not set(fit_idx) & set(val_idx) and len(fit_idx) + len(val_idx) == len(y_tr),
-      f"{len(fit_idx)} fit / {len(val_idx)} validation / {len(y_te)} held-out")
-rows = {tuple(r) for r in X_tr}
-check("no held-out point appears in the train split", not any(tuple(r) in rows for r in X_te))
-readers = sorted(p.name for p in q2_files
+n_train = 2 * DS.N_PER_CLASS - int(2 * DS.N_PER_CLASS * DS.TEST_FRACTION)
+check("fit and validation indices are disjoint and cover the train split (size from the recipe)",
+      not set(fit_idx) & set(val_idx) and sorted(np.r_[fit_idx, val_idx].tolist()) == list(range(n_train)),
+      f"{len(fit_idx)} fit / {len(val_idx)} validation of {n_train} train points")
+all_py = sorted(HERE.glob("*.py"))
+readers = sorted(p.name for p in all_py
                  if re.search(r"\b[Xy]_test\b|\b[Xy]_te\b", p.read_text()))
-check("only datasets.py / evaluate_heldout.py name the held-out arrays",
+check("only datasets.py / evaluate_heldout.py name the held-out arrays (tests included)",
       set(readers) <= {"datasets.py", "evaluate_heldout.py"}, str(readers))
 
 

@@ -2,9 +2,11 @@
 
     python test_gatec.py
 
-The real held-out split is never read: evaluate_heldout.load_heldout (the
-only function that returns it) is replaced by a guard that fails the test
-if called, and by a synthetic loader inside the blocks that need one.
+These tests never take the real held-out arrays: evaluate_heldout.load_heldout
+(the only function that returns them) is replaced by a guard that fails the
+test if called, and by a synthetic loader inside the blocks that need one.
+(load_champion still goes through datasets.get_dataset, which generates the
+whole dataset; splits.py discards the held-out part.)
 Checks: the manifest (405 champions, hashes, frozen selections recomputed
 two ways, determinism, no overwrite); evaluate_heldout refusals before any
 held-out access (existing results or failure, uncommitted manifest,
@@ -78,10 +80,39 @@ for line in a3.splitlines():
 check("frozen selections == analyze_a3.py output (an independent code path) == the 84ed696 values",
       parsed == G.FROZEN_A3 and {k: v for k, v in m1["selections"].items() if k != "a1_allocation"} == G.FROZEN_A3
       and m1["selections"]["a1_allocation"] == "a200x05", json.dumps(parsed)[:100])
-check("manifest evidence: no held-out field in any run artifact, no held-out result file, code hashes cover the "
-      "evaluator and reporter", m1["heldout_unused_evidence"]["run_artifacts_with_heldout_fields"] == 0
-      and not m1["heldout_unused_evidence"]["heldout_results_exists"]
-      and {"evaluate_heldout.py", "report_heldout.py", "analyze_a2.py"} <= set(m1["code_sha256"]))
+ev = m1["heldout_access_evidence"]
+ids = [r[0] for r in G.formal_runs()]
+check("405 unique formal run ids; no held-out field in any run artifact; no held-out result, failure or "
+      "report file; only datasets.py and evaluate_heldout.py name the held-out arrays (tests included)",
+      len(ids) == len(set(ids)) == 405 and ev["run_artifacts_with_heldout_fields"] == 0
+      and not (ev["heldout_results_exists"] or ev["heldout_failure_exists"] or ev["heldout_report_exists"])
+      and ev["files_naming_heldout_arrays"] == ["datasets.py", "evaluate_heldout.py"]
+      and {"evaluate_heldout.py", "report_heldout.py", "analyze_a2.py"} <= set(m1["code_sha256"]),
+      str(ev["files_naming_heldout_arrays"]))
+check("the manifest discloses the test-only access to the real held-out arrays, the scaffold's internal "
+      "generation, and that nothing was computed on them",
+      set(ev["disclosure"]) == {"test_only_overlap_check", "scaffold_generation", "influence"}
+      and "d8354d1" in ev["disclosure"]["test_only_overlap_check"]
+      and "No champion predictions" in ev["disclosure"]["influence"])
+old_path = TMP / "old_manifest.json"
+old_path.write_text(G.dumps({**m1, "heldout_access_evidence": {"old": True}}))
+new = G.supersede_evidence(old_path, built=json.loads(G.dumps(m1)))
+fewer = json.loads(G.dumps(m1))
+fewer["runs"].pop(next(iter(fewer["runs"])))
+refusals = []
+for label, built in (("membership", fewer),
+                     ("held-out already evaluated",
+                      {**json.loads(G.dumps(m1)), "heldout_access_evidence": {**ev, "heldout_results_exists": True}})):
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            G.supersede_evidence(old_path, built=built)
+        refusals.append(False)
+    except SystemExit:
+        refusals.append(True)
+check("--supersede-evidence replaces only the evidence (recording the old sha256); it refuses if membership "
+      "would change or held-out was already evaluated",
+      new["supersedes"]["manifest_sha256"] == G.sha(old_path) and new["runs"] == m1["runs"]
+      and new["selections"] == m1["selections"] and all(refusals), str(refusals))
 exists = TMP / "exists.json"
 exists.write_text("{}")
 G.MANIFEST, real_manifest = exists, G.MANIFEST
@@ -104,12 +135,13 @@ man_path = TMP / "manifest.json"
 man_path.write_text(G.dumps(G.build(runs_dir=runs, run_list=fixture)))
 rng = np.random.default_rng(5)
 SYNTH = {ds: (rng.normal(0, 1, (150, 2)), (rng.random(150) < 0.5).astype(float)) for ds in ("xor", "spiral")}
+SYNTH_TRAIN = {ds: rng.normal(10, 1, (350, 2)) for ds in ("xor", "spiral")}      # disjoint from SYNTH
 calls = []
 
 
 def synthetic(dataset):
     calls.append(dataset)
-    return SYNTH[dataset]
+    return (SYNTH_TRAIN[dataset], *SYNTH[dataset])
 
 
 def evaluate(argv=(), **kw):
@@ -175,6 +207,30 @@ code2, err2 = evaluate(results=TMP / "res2.json", failure=TMP / "fail2.json")
 check("an error during evaluation writes heldout_failure.json, no results; a later attempt is refused",
       code == 1 and (TMP / "fail2.json").exists() and not (TMP / "res2.json").exists() and code2 == 2,
       err2.strip()[:70])
+predictions = []
+real_predict = GenomeNetwork.predict
+
+
+def counting_predict(self, X):
+    predictions.append(len(X))
+    return real_predict(self, X)
+
+
+GenomeNetwork.predict = counting_predict
+for tag, label, loader in (
+        ("overlap", "a held-out point that is also in the train split",
+         lambda ds: (np.vstack([SYNTH_TRAIN[ds], SYNTH[ds][0][:1]]), *SYNTH[ds])),
+        ("size", "a held-out size different from the manifest's",
+         lambda ds: (SYNTH_TRAIN[ds], SYNTH[ds][0][:149], SYNTH[ds][1][:149]))):
+    E.load_heldout = loader
+    code, err = evaluate(results=TMP / f"res_{tag}.json", failure=TMP / f"fail_{tag}.json")
+    fail = json.loads((TMP / f"fail_{tag}.json").read_text()) if (TMP / f"fail_{tag}.json").exists() else {}
+    check(f"data check ({label}): exit 1, failure record, no results, and no champion prediction made",
+          code == 1 and "DataCheckFailed" in fail.get("error", "") and not (TMP / f"res_{tag}.json").exists()
+          and not any(n in (149, 150) for n in predictions),
+          f"held-out-sized predictions {sum(n in (149, 150) for n in predictions)} (verification's own fit / "
+          f"validation predictions: {sorted(set(predictions))} rows); " + fail.get("error", "")[:60])
+GenomeNetwork.predict = real_predict
 E.load_heldout = forbidden
 
 # --------------------------------------------------------------------------

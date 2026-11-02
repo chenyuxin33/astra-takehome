@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Q2 exploratory pilots (validation only; held-out is never read).
+# Q2 exploratory pilots (validation only; no held-out metric is computed).
 #
 #   bash pilots.sh lr            # pilot 1b: learning rate, 96 runs
 #   bash pilots.sh lam <lr>      # pilot 2b: penalty scale at the chosen lr, 60 runs

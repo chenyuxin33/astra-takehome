@@ -1,10 +1,13 @@
 """Gate C: the one held-out evaluation of the frozen Q2 champions.
 
-    python evaluate_heldout.py --verify-only   # every check; held-out data is NOT loaded
+    python evaluate_heldout.py --verify-only   # every check; the held-out split is NOT taken
     python evaluate_heldout.py                 # the evaluation -> heldout_results.json
 
-This is the only Q2 file that reads the held-out split. It refuses to start
-(exit 2) unless:
+From Gate C on, this is the only Q2 code that takes the held-out split.
+(Before Gate C a test-only overlap check in test_q2.py also loaded the real
+held-out arrays; it computed no prediction or metric, and its assertion now
+lives here — see heldout_manifest.json, heldout_access_evidence.) It
+refuses to start (exit 2) unless:
   * heldout_results.json and heldout_failure.json do not exist (one
     evaluation only; a rerun needs explicit approval after a documented
     infrastructure failure);
@@ -13,11 +16,13 @@ This is the only Q2 file that reads the held-out split. It refuses to start
   * the code and the data recipe hash to what the manifest froze;
   * every manifest run verifies: selection.json sha256, champion file,
     genome and theta hashes, and load_champion's own checks.
-All of that happens before any held-out array is touched. Then each
-dataset's held-out split is loaded once and every champion is evaluated
-once with the scaffold's predict(). Results are written in one step (no
-partial file); any error after loading writes heldout_failure.json and
-exits 1.
+All of that happens before any held-out array is taken. Then each
+dataset's split is loaded once and checked: the held-out size equals the
+manifest's, and no held-out point appears in the train split (the overlap
+assertion formerly in test_q2.py). Only when every dataset passes is each
+champion evaluated, once, with the scaffold's predict(). Results are
+written in one step (no partial file); any error after loading, including
+a failed data check, writes heldout_failure.json and exits 1.
 """
 
 from __future__ import annotations
@@ -76,19 +81,32 @@ def verify(manifest: dict, runs_dir: Path, code_dir: Path = HERE) -> dict:
 
 
 def load_heldout(dataset):
-    """The held-out split of one dataset (the only place it is taken)."""
+    """(train inputs, held-out inputs, held-out labels) of one dataset: the
+    only place the held-out split is taken."""
     from datasets import get_dataset
-    _, _, X_test, y_test = get_dataset(dataset)
-    return X_test, y_test
+    X_train, _, X_test, y_test = get_dataset(dataset)
+    return X_train, X_test, y_test
+
+
+class DataCheckFailed(RuntimeError):
+    pass
 
 
 def evaluate(manifest: dict, nets: dict) -> dict:
     from network import GenomeNetwork
     from splits import sha256_array
-    data, out = {}, {}
+    data, splits, out = {}, {}, {}
     for ds in sorted({r["dataset"] for r in manifest["runs"].values()}):
-        X, y = load_heldout(ds)
-        data[ds] = {"n": int(len(y)), "X_sha256": sha256_array(X), "y_sha256": sha256_array(y)}
+        X_train, X, y = load_heldout(ds)
+        train_rows = {tuple(r) for r in X_train}
+        overlap = sum(tuple(r) in train_rows for r in X)
+        if len(y) != manifest["data"]["heldout_points"] or overlap:
+            raise DataCheckFailed(f"{ds}: {len(y)} held-out points (manifest "
+                                  f"{manifest['data']['heldout_points']}), {overlap} also in the train split")
+        data[ds] = {"n": int(len(y)), "X_sha256": sha256_array(X), "y_sha256": sha256_array(y),
+                    "overlap_with_train": overlap}
+        splits[ds] = (X, y)
+    for ds, (X, y) in splits.items():           # predictions only after every data check passed
         for run_id, r in manifest["runs"].items():
             if r["dataset"] == ds:
                 genome, config = nets[run_id]
@@ -127,7 +145,7 @@ def main(argv, *, manifest_path: Path = MANIFEST, results: Path = RESULTS, failu
         return 2
     print(f"verified {len(nets)} champions against {manifest_path.name}: {manifest['counts']}")
     if "--verify-only" in argv:
-        print("verify-only: held-out data not loaded")
+        print("verify-only: the held-out split was not taken; nothing was computed on it")
         return 0
     try:
         res = evaluate(manifest, nets)

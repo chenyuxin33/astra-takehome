@@ -15,12 +15,17 @@ Freezes, before any held-out data is read:
   * sha256 of the code that will evaluate and report, the data recipe
     (datasets.py, its seed and test fraction) and the fit / validation
     split hashes;
-  * evidence that held-out data has not been used: no run artifact has a
-    held-out field, only datasets.py / evaluate_heldout.py name the
-    held-out arrays, and no held-out result file exists;
+  * the held-out access record (DISCLOSURE): no run artifact has a
+    held-out field, which files name the held-out arrays, that no held-out
+    result / failure / report file exists, and the one test-only access to
+    the real held-out arrays before Gate C;
   * the single command that evaluates held-out.
 
-Nothing here loads the held-out arrays.
+Nothing here takes the held-out arrays or computes anything on them
+(load_champion goes through splits.py, which discards them).
+
+    python gatec_manifest.py --supersede-evidence   # rewrite the evidence of an existing manifest;
+                                                    # membership, selections, rules and data must not change
 """
 
 from __future__ import annotations
@@ -37,6 +42,25 @@ sys.path.insert(0, str(HERE))
 
 MANIFEST = HERE / "heldout_manifest.json"
 RESULTS = HERE / "heldout_results.json"
+FAILURE = HERE / "heldout_failure.json"
+REPORT = HERE / "heldout_report.json"
+DISCLOSURE = {
+    "test_only_overlap_check": (
+        "From d8354d1 (2026-11-01) until the Gate C disclosure correction (the commit that adds this text), "
+        "every run of test_q2.py called datasets.get_dataset('spiral') and bound the real held-out input "
+        "and label arrays to assert that no held-out point appears in the train split and to print the held-out "
+        "size. It computed no champion prediction and no performance metric. The check was removed from "
+        "test_q2.py; the same assertion now runs once inside evaluate_heldout.py, after every "
+        "pre-evaluation check and before any prediction."),
+    "scaffold_generation": (
+        "datasets.get_dataset (frozen scaffold, unchanged since d49f304) generates the whole dataset and "
+        "returns all four arrays on every call; splits.py, used by every run, by load_champion and by the "
+        "tests, keeps the train arrays and discards the held-out arrays without inspecting them. Avoiding "
+        "that would require editing datasets.py, which the assignment forbids."),
+    "influence": (
+        "No champion predictions or held-out performance metrics were computed before Gate C, and held-out "
+        "data did not influence training, hyperparameters, champion selection or reporting choices."),
+}
 COMMAND = "python evaluate_heldout.py"
 CODE = ("datasets.py", "splits.py", "network.py", "refine.py", "champion_io.py", "capped_genome.py",
         "speciation.py", "shuffle.py", "main.py", "budget.py", "neat_config.ini",
@@ -177,11 +201,17 @@ def build(runs_dir: Path = HERE / "runs", run_list=None, verify=True) -> dict:
         "runs": runs,
         "counts": {g: sum(r["group"] == g for r in runs.values()) for g in ("a1", "a3", "a2")},
         "rules": RULES,
-        "heldout_unused_evidence": {"run_artifacts_with_heldout_fields": 0,
+        "heldout_access_evidence": {"run_artifacts_with_heldout_fields": 0,
                                     "files_naming_heldout_arrays": named,
-                                    "heldout_results_exists": RESULTS.exists()},
+                                    "heldout_results_exists": RESULTS.exists(),
+                                    "heldout_failure_exists": FAILURE.exists(),
+                                    "heldout_report_exists": REPORT.exists(),
+                                    "disclosure": DISCLOSURE},
     }
     if formal:
+        ids = [r[0] for r in run_list]
+        if len(ids) != 405 or len(set(ids)) != 405 or len(runs) != 405:
+            raise SystemExit(f"expected 405 unique formal run ids, got {len(ids)} ids / {len(set(ids))} unique")
         sels = frozen_selections(runs)
         if sels != FROZEN_A3:
             raise SystemExit(f"recomputed selections differ from the frozen ones: {sels}")
@@ -193,17 +223,51 @@ def dumps(m) -> str:
     return json.dumps(m, indent=1, sort_keys=True) + "\n"
 
 
+FROZEN_KEYS = ("runs", "counts", "selections", "rules", "data", "command")
+
+
+def supersede_evidence(path: Path = MANIFEST, built=None) -> dict:
+    """A rebuilt manifest that replaces only the evidence (and the code hashes
+    of the corrected files); refuses if membership, selections, rules, data or
+    the command would change, or if held-out has been evaluated."""
+    old = json.loads(path.read_text())
+    new = built if built is not None else build()
+    changed = [k for k in FROZEN_KEYS if old.get(k) != new.get(k)]
+    if changed:
+        raise SystemExit(f"refused: {changed} would change; only the evidence may be superseded")
+    ev = new.get("heldout_access_evidence", {})
+    if any(ev.get(k) for k in ("heldout_results_exists", "heldout_failure_exists", "heldout_report_exists")):
+        raise SystemExit("refused: held-out has already been evaluated")
+    new["supersedes"] = {"manifest_sha256": sha(path), "reason": (
+        "correct the held-out access record: the earlier evidence did not disclose the test-only "
+        "overlap check that loaded the real held-out arrays (see heldout_access_evidence.disclosure); "
+        "membership, selections, rules and data are unchanged")}
+    return new
+
+
 def main(argv) -> int:
+    if "--supersede-evidence" in argv:
+        new = supersede_evidence()
+        MANIFEST.write_text(dumps(new))
+        print(f"rewrote the evidence of {MANIFEST.name}; {new['counts']}; superseded sha256 "
+              f"{new['supersedes']['manifest_sha256'][:12]}")
+        return 0
     if "--check" in argv:
-        same = MANIFEST.exists() and MANIFEST.read_text() == dumps(build())
+        rebuilt = build()
+        old = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else None
+        if old and "supersedes" in old:
+            rebuilt["supersedes"] = old["supersedes"]
+        same = old is not None and MANIFEST.read_text() == dumps(rebuilt)
         print(f"{MANIFEST.name} == a fresh rebuild: {same}")
         return 0 if same else 1
     if MANIFEST.exists():
         print(f"{MANIFEST} exists — not overwritten", file=sys.stderr)
         return 2
     m = build()
-    if m["heldout_unused_evidence"]["heldout_results_exists"]:
-        print(f"{RESULTS} already exists — refusing to freeze a manifest after held-out", file=sys.stderr)
+    ev = m["heldout_access_evidence"]
+    if ev["heldout_results_exists"] or ev["heldout_failure_exists"] or ev["heldout_report_exists"]:
+        print("a held-out result, failure or report exists — refusing to freeze a manifest after held-out",
+              file=sys.stderr)
         return 2
     MANIFEST.write_text(dumps(m))
     print(f"wrote {MANIFEST}: {m['counts']}; selections {json.dumps(m['selections'])}")
