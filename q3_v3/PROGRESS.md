@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02, free phase complete plus the key-isolation fix
-(`9a115e2`). The Haiku smoke succeeded as `smoke_haiku_g1c1_r3`, run by the
-user in their own terminal. Stopped before Sonnet or any formal run.
+Last updated: 2026-11-02. Both paid smokes are done and audited, at
+$0.0299 estimated (settled unknown). Waiting for Gate A approval; no formal
+run has started.
 
 ## Hard rules in force
 
@@ -33,10 +33,10 @@ user in their own terminal. Stopped before Sonnet or any formal run.
 
 | | |
 |---|---|
-| provider-reported usage | 2,307 tokens (1,209 in / 1,098 out), one Haiku call |
-| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $0.0067 |
+| provider-reported usage | Haiku 2,307 tokens (1,209 / 1,098); Sonnet 5 3,423 tokens (1,375 / 2,048) |
+| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $0.0299 ($0.0067 Haiku + $0.0232 Sonnet) |
 | provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
-| paid calls made | 1 (`smoke_haiku_g1c1_r3`) |
+| paid calls made | 2 (`smoke_haiku_g1c1_r3`, `smoke_sonnet5_g1c1`) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
@@ -82,35 +82,27 @@ at Haiku rates. That is a known scaffold defect.
 | `smoke_haiku_g1c1_r2` | user | error, before the first call: same "No API key found" (08:23:14 UTC) | 0 | – | 0.00 | FAIL (no artifacts) |
 | `smoke_haiku_g1c1_r3` | user, own terminal | success, exit 0 | 1 | 1,209 / 1,098 | 0.0067 | PASS; `audits/smoke_haiku_g1c1_r3__*.json` |
 
-Smoke r3:
-- **The interface works end to end.** The default slug
-  `anthropic/claude-haiku-4.5` is available. The usage fields came back, and
-  the user's report, `token_log` and `call_usage` all agree. The response held
-  one complete code block plus trailing commentary and was not truncated
-  (1,098 of 2,048 output tokens). The candidate compiled and was scored.
-- **Haiku's candidate scored −0.0448**, worse than the seed (−0.0272). So
-  `best.py` is the seed program, byte-identical to `tasks/ellipses.SEED`. One
-  call says nothing about how well the optimizer works.
-- **Cost:** about 37% of the $0.018 upper bound. One 12×4 run at this rate is
-  roughly $0.32 before the prompt grows with three programs.
+| `smoke_sonnet5_g1c1` | user, own terminal | success, exit 0, but valid 0/1 | 1 | 1,375 / 2,048 | 0.0232 | PASS (the champion is the seed); `audits/smoke_sonnet5_g1c1__*.json` |
+
+Smoke r3 (Haiku): the interface works end to end. There was one complete
+code block and no truncation. The candidate scored −0.0448, worse than the
+seed, so `best.py` is the seed program.
+
+Sonnet smoke:
+- **Observed.** The slug `anthropic/claude-sonnet-5` exists. Output hit
+  `MAX_TOKENS` = 2,048, but only 523 characters of visible text came back, cut
+  mid-code with no closing fence. So there was no valid candidate.
+- **Hypothesis (unverified).** Hidden reasoning tokens use up `max_tokens`.
+  The shipped client discards any reasoning field.
+- **Consequence.** Sonnet is not used as arm B (see `GATE_A_DRAFT.md`). It
+  stays a candidate for the finding.
 
 ## Next action (needs a decision)
 
-- **Provider-settled cost:** unavailable (see Spend). Do not wait for it, and
-  do not pass `--settled-usd`.
-- **Sonnet smoke (awaiting approval; not run):** one call to slug
-  `anthropic/claude-sonnet-5`, run as `smoke_sonnet5_g1c1`.
-  - **Source of the slug:** the scaffold's `spend.py` RATES and the
-    `llm_client.py` docstring. It has not been checked against OpenRouter.
-  - **Command:**
-    `env -u EVO_REASONING EVO_MODEL=anthropic/claude-sonnet-5 ../.venv/bin/python safe_run.py --client llm --generations 1 --candidates 1 --run-id smoke_sonnet5_g1c1`
-  - **Estimate:** about $0.013–0.023 at the `spend.py` rates of $2 / $10 per
-    million tokens, which are unverified.
-  - **Upper bound:** $0.0365.
-  - **Guard:** $0.0067 + $0.0365 = $0.0432, under the $9.00 limit.
-  - **Purpose:** confirm the slug, availability, output behaviour (a complete
-    code block, no truncation at 2,048 tokens) and token usage before arm B is
-    frozen.
-- **Running it:** the agent's tool shell has no key, so paid runs are run by
-  the user in their own terminal through `safe_run.py`. The agent then runs
-  the audit and spend checks with `env -u OPENROUTER_API_KEY`.
+- **Gate A.** Approve `GATE_A_DRAFT.md`: Haiku, 4 candidates against 8, 5 runs
+  each, interleaved, about $6.32 estimated. Or pick the cheaper arm B,
+  `--candidates 2`, at about $3.16.
+- **After approval, free steps first.** Write and test `analyze_ab.py` and
+  `formal_ab.sh`, then commit them. The user then runs `formal_ab.sh` in their
+  terminal, because the agent's shell has no key.
+- **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
