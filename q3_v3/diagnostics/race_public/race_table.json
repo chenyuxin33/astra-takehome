@@ -1,0 +1,90 @@
+{
+ "selected": "A_haiku_c4_r3",
+ "rows": [
+  {
+   "entry": "student (yours)",
+   "public": -0.009606966626932804,
+   "validation": -0.00980542181153105
+  },
+  {
+   "entry": "mean",
+   "public": -0.04540416083437114,
+   "validation": -0.04425220393448159
+  },
+  {
+   "entry": "pca (k=6)",
+   "public": -0.01731239019578956,
+   "validation": -0.019519460572423698
+  },
+  {
+   "entry": "vae (k=6) cached incumbent",
+   "public": -0.005050868370008435,
+   "validation": -0.034894525758890765
+  },
+  {
+   "entry": "vae k=6 honest (seed-100 training set)",
+   "public": -0.014475293428931455,
+   "validation": -0.014322348020545167
+  },
+  {
+   "entry": "seed program",
+   "public": -0.027190203015196764,
+   "validation": -0.027523113633716102
+  },
+  {
+   "entry": "oracle: true clean render (floor, reference)",
+   "public": -0.009833173388237925,
+   "validation": -0.0100494017237736
+  },
+  {
+   "entry": "champion (A_haiku_c4_r1)",
+   "public": -0.018817919869676937,
+   "validation": -0.01911091221955145
+  },
+  {
+   "entry": "champion (A_haiku_c4_r2)",
+   "public": -0.016598167235828083,
+   "validation": -0.016887269660920426
+  },
+  {
+   "entry": "champion (A_haiku_c4_r3)  <- SELECTED",
+   "public": -0.01236179701206235,
+   "validation": -0.012220214696648617
+  },
+  {
+   "entry": "champion (A_haiku_c4_r4)",
+   "public": -0.019443913186074236,
+   "validation": -0.019873192203765856
+  },
+  {
+   "entry": "champion (A_haiku_c4_r5)",
+   "public": -0.0182126340335784,
+   "validation": -0.018976751505654255
+  },
+  {
+   "entry": "champion (B_haiku_c8_r1)",
+   "public": -0.014905374397404823,
+   "validation": -0.015427658778115782
+  },
+  {
+   "entry": "champion (B_haiku_c8_r2)",
+   "public": -0.015394570524087436,
+   "validation": -0.01581170843113643
+  },
+  {
+   "entry": "champion (B_haiku_c8_r3)",
+   "public": -0.013005019992796544,
+   "validation": -0.01307426739673413
+  },
+  {
+   "entry": "champion (B_haiku_c8_r4)",
+   "public": -0.013497963501877581,
+   "validation": -0.01388102621927971
+  },
+  {
+   "entry": "champion (B_haiku_c8_r5)",
+   "public": -0.019944638660640664,
+   "validation": -0.020520214068675314
+  }
+ ]
+}
