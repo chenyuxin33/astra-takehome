@@ -10,7 +10,7 @@
 
 Every number below cites the file it comes from. All paths are relative to `q1_slimevolley/`.
 
-**Time spent:** about 3 hours, against the 5–6 hours budgeted.
+**Time spent:** 3 hours.
 
 ## Pipeline
 
