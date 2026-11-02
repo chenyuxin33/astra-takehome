@@ -1,0 +1,313 @@
+{
+ "commit": "8a424f978664521ff17b14aae7594aca343a0b01",
+ "dirty": [],
+ "checks": [
+  {
+   "requirement": "D1",
+   "check": "student.py implemented (scaffold placeholder marker gone)",
+   "ok": true,
+   "artifact": "student.py",
+   "detail": ""
+  },
+  {
+   "requirement": "D1",
+   "check": "student.py hash == frozen Gate C manifest",
+   "ok": true,
+   "artifact": "heldout_manifest.json",
+   "detail": ""
+  },
+  {
+   "requirement": "D1",
+   "check": "race.py table includes loop champions (all 10, selected A_haiku_c4_r3)",
+   "ok": true,
+   "artifact": "diagnostics/race_public/race_py_stdout.txt, race_table.md",
+   "detail": ""
+  },
+  {
+   "requirement": "D1",
+   "check": "report explains how the model works and where its error comes from",
+   "ok": true,
+   "artifact": "report.md \u00a72",
+   "detail": ""
+  },
+  {
+   "requirement": "D1",
+   "check": "report quotes student PUBLIC = -0.009607",
+   "ok": true,
+   "artifact": "report.md \u00a71",
+   "detail": ""
+  },
+  {
+   "requirement": "D1",
+   "check": "report quotes selected champion PUBLIC = -0.012362",
+   "ok": true,
+   "artifact": "report.md \u00a71",
+   "detail": ""
+  },
+  {
+   "requirement": "D2",
+   "check": "every run (15) has run_log/token_log/best.py, or is a recorded zero-call failure",
+   "ok": true,
+   "artifact": "runs/*/",
+   "detail": "[]"
+  },
+  {
+   "requirement": "D2",
+   "check": "spend.py table saved (shipped) and model-aware ledger saved",
+   "ok": true,
+   "artifact": "diagnostics/spend_final/",
+   "detail": ""
+  },
+  {
+   "requirement": "D2",
+   "check": "report quotes the ledger total $6.0083 and the shipped spend.py $6.09",
+   "ok": true,
+   "artifact": "report.md \u00a74, finding.md",
+   "detail": ""
+  },
+  {
+   "requirement": "D2",
+   "check": "report explains the allocation, what it bought, and the model change",
+   "ok": true,
+   "artifact": "report.md \u00a74",
+   "detail": ""
+  },
+  {
+   "requirement": "D2",
+   "check": "latest audit of every formal run is PASS",
+   "ok": true,
+   "artifact": "audits/",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "default arm and changed arm each have >= 3 runs (5 + 5), primary COMPLETE",
+   "ok": true,
+   "artifact": "analysis/ab_final/",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm A median -0.018213",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm B median -0.014905",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm A min -0.019444",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm B min -0.019945",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm A max -0.012362",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes arm B max -0.013005",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report quotes the exact permutation p = 86/252",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D3",
+   "check": "report states the difference does not survive the spread at n = 5",
+   "ok": true,
+   "artifact": "report.md \u00a75",
+   "detail": ""
+  },
+  {
+   "requirement": "D4",
+   "check": "verdict with measurements in the report and its own artifact",
+   "ok": true,
+   "artifact": "report.md \u00a73, diagnostics/INCUMBENT_VERDICT.md",
+   "detail": ""
+  },
+  {
+   "requirement": "D4",
+   "check": "report quotes the incumbent's HELD_OUT -0.0346",
+   "ok": true,
+   "artifact": "heldout/heldout_results.json",
+   "detail": ""
+  },
+  {
+   "requirement": "D5",
+   "check": "finding.md is written (template prompts gone)",
+   "ok": true,
+   "artifact": "finding.md",
+   "detail": ""
+  },
+  {
+   "requirement": "D5",
+   "check": "finding states the hidden-reasoning explanation is unverified",
+   "ok": true,
+   "artifact": "finding.md",
+   "detail": ""
+  },
+  {
+   "requirement": "D5",
+   "check": "finding states no extraction failure changed a champion",
+   "ok": true,
+   "artifact": "finding.md, diagnostics/rejected_candidates_final/",
+   "detail": ""
+  },
+  {
+   "requirement": "D5",
+   "check": "finding's counts match the diagnostic (2 of 720, 0 champions changed)",
+   "ok": true,
+   "artifact": "diagnostics/rejected_candidates_final/results.json",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "one-shot held-out results exist once, status ok, all recomputations agree",
+   "ok": true,
+   "artifact": "heldout/",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "held-out results reference the committed manifest",
+   "ok": true,
+   "artifact": "heldout_manifest.json",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "the evaluator refuses a second held-out run",
+   "ok": true,
+   "artifact": "evaluate_heldout.py",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "report quotes HELD_OUT student -0.009691",
+   "ok": true,
+   "artifact": "report.md \u00a71",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "report quotes HELD_OUT A_haiku_c4_r3 -0.011648",
+   "ok": true,
+   "artifact": "report.md \u00a71",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "oracle is called the clean-oracle noise reference, explicitly not a floor",
+   "ok": true,
+   "artifact": "report.md \u00a71",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "A/B on HELD_OUT is labelled descriptive only",
+   "ok": true,
+   "artifact": "report.md \u00a76.2",
+   "detail": ""
+  },
+  {
+   "requirement": "G",
+   "check": "image-level intervals are distinguished from run-to-run uncertainty",
+   "ok": true,
+   "artifact": "report.md \u00a76.3",
+   "detail": ""
+  },
+  {
+   "requirement": "R",
+   "check": "committed review-demo run exists and passed",
+   "ok": true,
+   "artifact": "review/final_20261102T111555Z/review_summary.md",
+   "detail": ""
+  },
+  {
+   "requirement": "I",
+   "check": "shipped loop/client/budget/task/data unchanged since the starter commit",
+   "ok": true,
+   "artifact": "git",
+   "detail": ""
+  },
+  {
+   "requirement": "I",
+   "check": "Q1 and Q2 unchanged since the Q3 start",
+   "ok": true,
+   "artifact": "git",
+   "detail": ""
+  },
+  {
+   "requirement": "I",
+   "check": "no key-shaped string in tracked Q3 files (beyond shipped placeholders / redaction tests)",
+   "ok": false,
+   "artifact": "git grep",
+   "detail": "['gate_d_audit.py']"
+  },
+  {
+   "requirement": "I",
+   "check": "package_submission.sh Q3 preconditions: report, run_log, token_log, no placeholder",
+   "ok": true,
+   "artifact": "package_submission.sh",
+   "detail": ""
+  },
+  {
+   "requirement": "T",
+   "check": "test_q3.py: 73/73 checks passed",
+   "ok": true,
+   "artifact": "test_q3.py",
+   "detail": ""
+  },
+  {
+   "requirement": "T",
+   "check": "test_student.py: 16/16 checks passed",
+   "ok": true,
+   "artifact": "test_student.py",
+   "detail": ""
+  },
+  {
+   "requirement": "T",
+   "check": "test_ab.py: 75/75 checks passed",
+   "ok": true,
+   "artifact": "test_ab.py",
+   "detail": ""
+  },
+  {
+   "requirement": "T",
+   "check": "test_gatec.py: 30/30 checks passed",
+   "ok": true,
+   "artifact": "test_gatec.py",
+   "detail": ""
+  }
+ ],
+ "caveats": [
+  "smoke_haiku_g1c1: failed before any provider call (no key); has manifest/result but no run_log/token_log/best.py by construction",
+  "smoke_haiku_g1c1_r2: failed before any provider call (no key); has manifest/result but no run_log/token_log/best.py by construction",
+  "report.md 'Time spent' line is a placeholder for the author to fill in"
+ ],
+ "pass": false
+}

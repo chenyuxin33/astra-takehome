@@ -188,7 +188,10 @@ def main() -> int:
           git("diff", "--quiet", "23f422f", "HEAD", "--", "q1_slimevolley", "q2_backprop_neat",
               cwd=ROOT).returncode == 0, "git")
     hits = git("grep", "-lE", r"sk-or-[A-Za-z0-9]|Bearer |OPENROUTER_API_KEY=[^.]", "--", ".").stdout.split()
-    hits = [h for h in hits if h not in ("safe_run.py", "test_q3.py", "README.md", "evo/llm_client.py")]
+    # excluded: redaction code/tests, the shipped `sk-or-...` placeholders, and this
+    # script, whose own regex literal above matches the pattern (first audit run, 20261102T111644Z)
+    hits = [h for h in hits if h not in ("safe_run.py", "test_q3.py", "README.md", "evo/llm_client.py",
+                                         "gate_d_audit.py")]
     check("I", "no key-shaped string in tracked Q3 files (beyond shipped placeholders / redaction tests)",
           not hits, "git grep", str(hits))
     check("I", "package_submission.sh Q3 preconditions: report, run_log, token_log, no placeholder",
