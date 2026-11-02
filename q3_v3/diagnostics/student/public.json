@@ -1,0 +1,43 @@
+{
+ "meta": {
+  "commit": "bdbe0310b0f4c77ec4dce7ebc7899f12b2065365",
+  "dirty": [
+   "?? q3_v3/student_eval.py"
+  ],
+  "student_sha256": "3f4115e6c86d0eafd199fc5f8e990b2201eabc5a8bf240a9b01fad747faf817a",
+  "validation": [
+   300,
+   512
+  ]
+ },
+ "scores": {
+  "student V2 (frozen)": {
+   "score": -0.009606966626932804,
+   "seconds": 0.49322529206983745
+  },
+  "student V1 single-start": {
+   "score": -0.009634422108976162,
+   "seconds": 0.0794311249628663
+  },
+  "student V0 moments only": {
+   "score": -0.012343198868334331,
+   "seconds": 0.007139499997720122
+  },
+  "mean (fit on PUBLIC)": {
+   "score": -0.04540416083437114,
+   "seconds": 0.0027230000123381615
+  },
+  "pca k=6 (fit on PUBLIC)": {
+   "score": -0.01731239019578956,
+   "seconds": 0.004625833826139569
+  },
+  "vae k=6 cached (trained on PUBLIC)": {
+   "score": -0.005050868370008435,
+   "seconds": 0.005849707871675491
+  },
+  "vae k=6 honest (trained on seed 100)": {
+   "score": -0.014475293428931455,
+   "seconds": 0.005864165956154466
+  }
+ }
+}
