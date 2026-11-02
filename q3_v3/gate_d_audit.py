@@ -184,9 +184,16 @@ def main() -> int:
     check("I", "shipped loop/client/budget/task/data unchanged since the starter commit",
           git("diff", "--quiet", "d49f304", "HEAD", "--", "evo", "tasks", "data.py", "spend.py", "race.py",
               "baselines.py", "vae.py", "plots.py", "baseline_cache").returncode == 0, "git")
-    check("I", "Q1 and Q2 unchanged since the Q3 start",
-          git("diff", "--quiet", "23f422f", "HEAD", "--", "q1_slimevolley", "q2_backprop_neat",
-              cwd=ROOT).returncode == 0, "git")
+    # The only permitted change to Q1/Q2 since the Q3 start is the author's Q2
+    # time-spent line (6fd11c8); anything else fails.
+    num_q12 = git("diff", "--numstat", "23f422f", "HEAD", "--", "q1_slimevolley", "q2_backprop_neat",
+                  cwd=ROOT).stdout.split("\n")
+    added = [l[1:] for l in git("diff", "-U0", "23f422f", "HEAD", "--", "q1_slimevolley", "q2_backprop_neat",
+                                cwd=ROOT).stdout.splitlines()
+             if l.startswith("+") and not l.startswith("+++") and l[1:].strip()]
+    check("I", "Q1 and Q2 unchanged since the Q3 start, except the author's Q2 time-spent line",
+          [l for l in num_q12 if l] == ["2\t0\tq2_backprop_neat/report.md"]
+          and added == ["**Time spent:** approximately 6 hours."], "git", f"{num_q12} {added}")
     hits = git("grep", "-lE", r"sk-or-[A-Za-z0-9]|Bearer |OPENROUTER_API_KEY=[^.]", "--", ".").stdout.split()
     # excluded: redaction code/tests, the shipped `sk-or-...` placeholders, and this
     # script, whose own regex literal above matches the pattern (first audit run, 20261102T111644Z)
@@ -208,6 +215,10 @@ def main() -> int:
             r = subprocess.run([PY, t], cwd=HERE, env=env, capture_output=True, text=True)
             last = (r.stdout.strip().splitlines() or [""])[-1]
             check("T", f"{t}: {last}", r.returncode == 0, t)
+        r = subprocess.run([PY, "test_package_exclusions.py"], cwd=ROOT, env=env, capture_output=True, text=True)
+        last = (r.stdout.strip().splitlines() or [""])[-1]
+        check("T", f"test_package_exclusions.py (repo root): {last}", r.returncode == 0,
+              "test_package_exclusions.py")
 
     ok = all(r["ok"] for r in rows)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
