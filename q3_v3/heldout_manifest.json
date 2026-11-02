@@ -1,0 +1,213 @@
+{
+ "schema": 1,
+ "created_utc": "2026-11-02T10:59:43+00:00",
+ "built_at_commit": "e7a435fdb8cfd6300fb65a3d3d19fea5fac76e1b",
+ "git_dirty": [],
+ "selection": {
+  "rule": "Among the 10 formal Gate A runs, the champion with the best fresh-validation score (seed 300, n 512, analysis/ab_final/results.json); ties to the earlier run. Mock and smoke runs excluded. Fixed after validation scores were visible; no HELD_OUT information existed.",
+  "selected": "A_haiku_c4_r3",
+  "selected_validation": -0.012220214696648617,
+  "selected_public": -0.01236179701206235,
+  "runner_up": "B_haiku_c8_r3",
+  "runner_up_validation": -0.01307426739673413,
+  "validation_ranking": [
+   "A_haiku_c4_r3",
+   "B_haiku_c8_r3",
+   "B_haiku_c8_r4",
+   "B_haiku_c8_r1",
+   "B_haiku_c8_r2",
+   "A_haiku_c4_r2",
+   "A_haiku_c4_r5",
+   "A_haiku_c4_r1",
+   "A_haiku_c4_r4",
+   "B_haiku_c8_r5"
+  ],
+  "source": "analysis/ab_final/results.json",
+  "source_sha256": "2b338305c62462ab653a674b53e42cde22ab0d4a744afc7bbc323ae40105b480"
+ },
+ "entries": [
+  {
+   "name": "student",
+   "kind": "module",
+   "path": "student.py",
+   "sha256": "3f4115e6c86d0eafd199fc5f8e990b2201eabc5a8bf240a9b01fad747faf817a"
+  },
+  {
+   "name": "mean",
+   "kind": "baseline_mean",
+   "path": null,
+   "sha256": null
+  },
+  {
+   "name": "pca_k6",
+   "kind": "baseline_pca",
+   "path": null,
+   "sha256": null
+  },
+  {
+   "name": "vae_cached_incumbent",
+   "kind": "vae",
+   "path": "baseline_cache/vae_k6.npz",
+   "sha256": "0499cbca4236f8f3de9e44a6aae5d10ba66b8ded7964dedd461f207c64fb18c8"
+  },
+  {
+   "name": "vae_honest_seed100",
+   "kind": "vae",
+   "path": "frozen/honest_vae_k6_seed100.npz",
+   "sha256": "70e16d6ce5c8486c0ce088cf11d333c39dd7e0bdba70ae4756e2f2bc4b979bee"
+  },
+  {
+   "name": "seed_program",
+   "kind": "seed",
+   "path": null,
+   "sha256": "5934ab28bc0e67f5fe5c00ec565132fd15a99a8e2601dcf914f46e1ffa4ec9da"
+  },
+  {
+   "name": "A_haiku_c4_r1",
+   "kind": "candidate",
+   "path": "runs/A_haiku_c4_r1/best.py",
+   "arm": "A",
+   "selected": false,
+   "sha256": "2d389127e7754952002352edc7cc6af31c7263fc086fe5f3ec61f321023a055e",
+   "recorded_public": -0.018817919869676937,
+   "recorded_validation": -0.01911091221955145,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "A_haiku_c4_r2",
+   "kind": "candidate",
+   "path": "runs/A_haiku_c4_r2/best.py",
+   "arm": "A",
+   "selected": false,
+   "sha256": "10bf958a8a4a7c66b9ecf820ba41185610e48d37f2f07975773febd45364a1d0",
+   "recorded_public": -0.016598167235828083,
+   "recorded_validation": -0.016887269660920426,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "A_haiku_c4_r3",
+   "kind": "candidate",
+   "path": "runs/A_haiku_c4_r3/best.py",
+   "arm": "A",
+   "selected": true,
+   "sha256": "38c95f7e5aa48cd7861b7a688dcd4265ee1ec74c8fb7b8652ae042e844d6eacf",
+   "recorded_public": -0.01236179701206235,
+   "recorded_validation": -0.012220214696648617,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "A_haiku_c4_r4",
+   "kind": "candidate",
+   "path": "runs/A_haiku_c4_r4/best.py",
+   "arm": "A",
+   "selected": false,
+   "sha256": "9c2698046e89c3aba8bfaa20cc38cdcdfcd0707e1d3aa0c02ce2d831d48e4f5c",
+   "recorded_public": -0.019443913186074236,
+   "recorded_validation": -0.019873192203765856,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "A_haiku_c4_r5",
+   "kind": "candidate",
+   "path": "runs/A_haiku_c4_r5/best.py",
+   "arm": "A",
+   "selected": false,
+   "sha256": "c1f50bdcfbc230831444ad6bffdff1eef417613fe9b209ca612523dcc38ab431",
+   "recorded_public": -0.0182126340335784,
+   "recorded_validation": -0.018976751505654255,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "B_haiku_c8_r1",
+   "kind": "candidate",
+   "path": "runs/B_haiku_c8_r1/best.py",
+   "arm": "B",
+   "selected": false,
+   "sha256": "b47aa476a1f5443252813893a306293ee0c136ecbfff88c45d7b0d7f8926d7a8",
+   "recorded_public": -0.014905374397404823,
+   "recorded_validation": -0.015427658778115782,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "B_haiku_c8_r2",
+   "kind": "candidate",
+   "path": "runs/B_haiku_c8_r2/best.py",
+   "arm": "B",
+   "selected": false,
+   "sha256": "82285cd1db848d66cfe89c32c0dcf2b8525c9259d491d7a6e5326c07b41c6ad9",
+   "recorded_public": -0.015394570524087436,
+   "recorded_validation": -0.01581170843113643,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "B_haiku_c8_r3",
+   "kind": "candidate",
+   "path": "runs/B_haiku_c8_r3/best.py",
+   "arm": "B",
+   "selected": false,
+   "sha256": "d169b1fbc4b5aae69bbd5a766b6bbe7d0763488850b90b8f11b7395a71c9c63a",
+   "recorded_public": -0.013005019992796544,
+   "recorded_validation": -0.01307426739673413,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "B_haiku_c8_r4",
+   "kind": "candidate",
+   "path": "runs/B_haiku_c8_r4/best.py",
+   "arm": "B",
+   "selected": false,
+   "sha256": "1441d11cf9fc366c7acdcbf397ed78bab8c617ce157caf72addc0f8bbec17649",
+   "recorded_public": -0.013497963501877581,
+   "recorded_validation": -0.01388102621927971,
+   "audit_verdict": "PASS"
+  },
+  {
+   "name": "B_haiku_c8_r5",
+   "kind": "candidate",
+   "path": "runs/B_haiku_c8_r5/best.py",
+   "arm": "B",
+   "selected": false,
+   "sha256": "e6403352e6936911603c9d2d3448dd94eb36fa903b63118cf27974c836598c5d",
+   "recorded_public": -0.019944638660640664,
+   "recorded_validation": -0.020520214068675314,
+   "audit_verdict": "PASS"
+  }
+ ],
+ "oracle": "true clean render vs noisy images on the evaluated set (noise floor; reference only)",
+ "tooling_sha256": {
+  "evaluate_heldout.py": "74e050a621706ea19f9698702f565b50817aaf5b0f85784cd507b0f9082a7ddd",
+  "gatec_entries.py": "cca969ae92c129a9dd6a98f39c14c7d0bfd57958c73c6007215a3e75b6db38ed",
+  "tasks/ellipses.py": "fb40c2e7c8700a80319867c15f78b8933adc1228efe6232be6cda5a74dc8ed32",
+  "data.py": "82b9034e3a774053ffd398432ae1099e5ae384a3734330fa914f2190ba7d02cb",
+  "baselines.py": "e8eb1cf53847fd4a994016f44debc0d4a9d87ef967b59adda318c2da2c5bd7a6",
+  "vae.py": "6ebcfabe1c83fbd9381e32e9741b97d6624c976eec7d036a758137f3050493ad",
+  "evo/loop.py": "0a050bf3014e6a49149d4760a257892aeac4de0e550942d1e2f224bbfe50b58c",
+  "splits.py": "c5033603e7e783c9c5266901b56f5771c5133b46a7632eaacef41546c2399a46",
+  "analyze_ab.py": "556d175952a75176aa6d66b5caa7ad9e6f2632ee2ce5ba41f459b532deb65fd0"
+ },
+ "heldout": {
+  "seed": 999,
+  "n": 256,
+  "registry_seeds": [
+   100,
+   101,
+   200,
+   300,
+   400,
+   600,
+   500,
+   501,
+   502,
+   503,
+   504
+  ],
+  "public_seed": 1,
+  "seed_disjoint_from_registry": true,
+  "splits_check_failures": [],
+  "access_before_gate_c": "none: no Q3 code we wrote reads HELD_OUT* before evaluate_heldout.py (test_q3.py AST check); `import data` materialises it in memory only"
+ },
+ "metric": "tasks/ellipses.py::evaluate (negative per-pixel MSE vs noisy images); independent per-image recomputation must agree to 1e-12; 95% interval = mean +/- 1.96 SE over images",
+ "arm_comparison": "DESCRIPTIVE ONLY (medians, means, B-A); Gate A verdict is final on PUBLIC",
+ "command": "cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python evaluate_heldout.py",
+ "results_path": "heldout/heldout_results.json"
+}
