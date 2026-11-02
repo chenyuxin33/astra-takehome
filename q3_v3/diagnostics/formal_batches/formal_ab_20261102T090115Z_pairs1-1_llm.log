@@ -1,0 +1,75 @@
+formal_ab.sh pairs 1..1 client=llm generations=12 runs_dir=runs
+commit fe25770fb9db31bbc6477aba27bbcb8b7d22e22b
+?? q3_v3/diagnostics/formal_batches/
+
+=== A_haiku_c4_r1  (candidates 4)  2026-11-02T09:01:15Z
+task=ellipses client=openrouter:anthropic/claude-haiku-4.5 cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0253  valid 4/4  tokens 8,520
+  gen   1  best -0.0216  valid 4/4  tokens 23,288
+  gen   2  best -0.0216  valid 4/4  tokens 38,200
+  gen   3  best -0.0211  valid 4/4  tokens 54,302
+  gen   4  best -0.0206  valid 4/4  tokens 70,480
+  gen   5  best -0.0205  valid 4/4  tokens 86,664
+  gen   6  best -0.0193  valid 4/4  tokens 102,558
+  gen   7  best -0.0193  valid 4/4  tokens 118,394
+  gen   8  best -0.0193  valid 4/4  tokens 134,319
+  gen   9  best -0.0189  valid 4/4  tokens 150,087
+  gen  10  best -0.0189  valid 4/4  tokens 165,884
+  gen  11  best -0.0188  valid 4/4  tokens 181,404
+
+best score: -0.0188
+budget    : 48 calls, 133,776 in + 47,628 out = 181,404 tokens (36% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/A_haiku_c4_r1/best.py
+run A_haiku_c4_r1  commit fe25770fb9db31bbc6477aba27bbcb8b7d22e22b  client llm  model anthropic/claude-haiku-4.5  audit_commit fe25770fb9db31bbc6477aba27bbcb8b7d22e22b
+  artifacts  ok
+  integrity  ok
+  tokens     ok
+  champion   ok
+  interface  ok
+  static     ok
+  champion PUBLIC score -0.018818 (seed program: False)
+verdict: PASS   -> audits/A_haiku_c4_r1__2026-11-02T090523Z.json
+A_haiku_c4_r1: estimated $0.3719; plan-stop threshold $0.6300 (1.5x the $0.42 estimate)
+
+local estimated real spend: $0.4018 of $10.00 (spend.py rate table; mock usage counted at $0)
+pre-registered safety limit on committed estimated spend: $9.00
+provider-settled spend: not recorded (read it from the OpenRouter dashboard and pass --settled-usd)
+
+=== B_haiku_c8_r1  (candidates 8)  2026-11-02T09:05:23Z
+task=ellipses client=openrouter:anthropic/claude-haiku-4.5 cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0221  valid 8/8  tokens 17,152
+  gen   1  best -0.0165  valid 8/8  tokens 48,751
+  gen   2  best -0.0165  valid 8/8  tokens 84,522
+  gen   3  best -0.0153  valid 8/8  tokens 121,288
+  gen   4  best -0.0151  valid 8/8  tokens 157,647
+  gen   5  best -0.0150  valid 8/8  tokens 192,155
+  gen   6  best -0.0150  valid 8/8  tokens 226,593
+  gen   7  best -0.0150  valid 8/8  tokens 261,305
+  gen   8  best -0.0150  valid 8/8  tokens 295,721
+  gen   9  best -0.0149  valid 8/8  tokens 330,530
+  gen  10  best -0.0149  valid 8/8  tokens 365,260
+  gen  11  best -0.0149  valid 8/8  tokens 400,269
+
+best score: -0.0149
+budget    : 96 calls, 297,792 in + 102,477 out = 400,269 tokens (80% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/B_haiku_c8_r1/best.py
+run B_haiku_c8_r1  commit fe25770fb9db31bbc6477aba27bbcb8b7d22e22b  client llm  model anthropic/claude-haiku-4.5  audit_commit fe25770fb9db31bbc6477aba27bbcb8b7d22e22b
+  artifacts  ok
+  integrity  ok
+  tokens     ok
+  champion   ok
+  interface  ok
+  static     ok
+  champion PUBLIC score -0.014905 (seed program: False)
+verdict: PASS   -> audits/B_haiku_c8_r1__2026-11-02T091345Z.json
+B_haiku_c8_r1: estimated $0.8102; plan-stop threshold $1.2600 (1.5x the $0.84 estimate)
+
+local estimated real spend: $1.2120 of $10.00 (spend.py rate table; mock usage counted at $0)
+pre-registered safety limit on committed estimated spend: $9.00
+provider-settled spend: not recorded (read it from the OpenRouter dashboard and pass --settled-usd)
+
+DONE: pairs 1..1 completed; stop here for review

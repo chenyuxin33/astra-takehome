@@ -1,0 +1,29 @@
+{
+ "run_id": "A_haiku_c4_r1",
+ "run_dir": "runs/A_haiku_c4_r1",
+ "checks": {
+  "artifacts": "ok",
+  "integrity": "ok",
+  "tokens": "ok",
+  "champion": "ok",
+  "interface": "ok",
+  "static": "ok"
+ },
+ "failures": [],
+ "warnings": [],
+ "commit": "fe25770fb9db31bbc6477aba27bbcb8b7d22e22b",
+ "dirty": [
+  "?? q3_v3/diagnostics/formal_batches/"
+ ],
+ "client": "llm",
+ "model": "anthropic/claude-haiku-4.5",
+ "result_status": "success",
+ "champion_score_public": -0.018817919869676937,
+ "logged_best": -0.018817919869676937,
+ "n_logged_candidates": 49,
+ "champion_is_seed": false,
+ "flagged_candidates": {},
+ "verdict": "PASS",
+ "audited_utc": "2026-11-02T09:16:22+00:00",
+ "audit_commit": "fe25770fb9db31bbc6477aba27bbcb8b7d22e22b"
+}
