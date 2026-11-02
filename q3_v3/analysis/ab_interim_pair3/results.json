@@ -1,0 +1,276 @@
+{
+ "runs_dir": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs",
+ "expect": {
+  "client": "llm",
+  "model": "anthropic/claude-haiku-4.5",
+  "reasoning": null,
+  "generations": 12,
+  "cap": 500000
+ },
+ "missing": [
+  "A4",
+  "B4",
+  "A5",
+  "B5"
+ ],
+ "unrecognised_formal_like": [],
+ "rows": [
+  {
+   "run_id": "A_haiku_c4_r1",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.371916,
+   "tokens_in": 133776,
+   "tokens_out": 47628,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.018817919869676937,
+   "validation_score": -0.01911091221955145,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 11,
+   "completed": true
+  },
+  {
+   "run_id": "B_haiku_c8_r1",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.8101769999999999,
+   "tokens_in": 297792,
+   "tokens_out": 102477,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.014905374397404823,
+   "validation_score": -0.015427658778115782,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 10,
+   "completed": true
+  },
+  {
+   "run_id": "A_haiku_c4_r2",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.4113399999999999,
+   "tokens_in": 147980,
+   "tokens_out": 52672,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.016598167235828083,
+   "validation_score": -0.016887269660920426,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 9,
+   "completed": true
+  },
+  {
+   "run_id": "B_haiku_c8_r2",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.8249000000000002,
+   "tokens_in": 296040,
+   "tokens_out": 105772,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.015394570524087436,
+   "validation_score": -0.01581170843113643,
+   "champion_is_seed": false,
+   "valid_rate": 0.9895833333333334,
+   "last_improvement_gen": 11,
+   "completed": true
+  },
+  {
+   "run_id": "A_haiku_c4_r3",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.453619,
+   "tokens_in": 164124,
+   "tokens_out": 57899,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.01236179701206235,
+   "validation_score": -0.012220214696648617,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 11,
+   "completed": true
+  },
+  {
+   "run_id": "B_haiku_c8_r3",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.7767149999999997,
+   "tokens_in": 282000,
+   "tokens_out": 98943,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.013005019992796544,
+   "validation_score": -0.01307426739673413,
+   "champion_is_seed": false,
+   "valid_rate": 0.96875,
+   "last_improvement_gen": 11,
+   "completed": true
+  }
+ ],
+ "completion": {
+  "A": {
+   "planned": 5,
+   "attempted": 3,
+   "completed": 3,
+   "failed": 0,
+   "not_run": 2,
+   "completion_rate_of_attempted": 1.0,
+   "failure_rate_of_attempted": 0.0,
+   "failures": []
+  },
+  "B": {
+   "planned": 5,
+   "attempted": 3,
+   "completed": 3,
+   "failed": 0,
+   "not_run": 2,
+   "completion_rate_of_attempted": 1.0,
+   "failure_rate_of_attempted": 0.0,
+   "failures": []
+  }
+ },
+ "primary": {
+  "status": "pending",
+  "planned_runs": 10,
+  "present_runs": 6,
+  "note": "planned runs still missing (interim); no failure so far"
+ },
+ "survivor_conditioned_secondary": {
+  "label": "SURVIVOR-CONDITIONED SECONDARY: completed runs only",
+  "public": {
+   "A": {
+    "n": 3,
+    "median": -0.016598167235828083,
+    "mean": -0.015925961372522456,
+    "min": -0.018817919869676937,
+    "max": -0.01236179701206235,
+    "q1": -0.01770804355275251,
+    "q3": -0.014479982123945218,
+    "iqr": 0.0032280614288072926
+   },
+   "B": {
+    "n": 3,
+    "median": -0.014905374397404823,
+    "mean": -0.014434988304762935,
+    "min": -0.015394570524087436,
+    "max": -0.013005019992796544,
+    "q1": -0.01514997246074613,
+    "q3": -0.013955197195100685,
+    "iqr": 0.0011947752656454452
+   },
+   "effect_B_minus_A": {
+    "median": 0.00169279283842326,
+    "mean": 0.0014909730677595216
+   },
+   "permutation": {
+    "statistic": 0.0014909730677595216,
+    "p_two_sided": 0.5,
+    "n_relabellings": 20
+   },
+   "bootstrap": {
+    "ci95": [
+     -0.0030327735120250863,
+     0.005812899876880393
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  },
+  "validation": {
+   "A": {
+    "n": 3,
+    "median": -0.016887269660920426,
+    "mean": -0.016072798859040168,
+    "min": -0.01911091221955145,
+    "max": -0.012220214696648617,
+    "q1": -0.01799909094023594,
+    "q3": -0.014553742178784522,
+    "iqr": 0.0034453487614514184
+   },
+   "B": {
+    "n": 3,
+    "median": -0.015427658778115782,
+    "mean": -0.01477121153532878,
+    "min": -0.01581170843113643,
+    "max": -0.01307426739673413,
+    "q1": -0.015619683604626105,
+    "q3": -0.014250963087424956,
+    "iqr": 0.0013687205172011486
+   },
+   "effect_B_minus_A": {
+    "median": 0.0014596108828046437,
+    "mean": 0.0013015873237113874
+   },
+   "permutation": {
+    "statistic": 0.0013015873237113874,
+    "p_two_sided": 0.5,
+    "n_relabellings": 20
+   },
+   "bootstrap": {
+    "ci95": [
+     -0.003591493734487812,
+     0.00603664482281732
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  }
+ },
+ "exploratory_sensitivity": {
+  "label": "EXPLORATORY: failed runs contribute their last-completed-generation best (re-scored); NOT champions",
+  "applies": false,
+  "public": {
+   "A": {
+    "n": 3,
+    "median": -0.016598167235828083,
+    "mean": -0.015925961372522456,
+    "min": -0.018817919869676937,
+    "max": -0.01236179701206235,
+    "q1": -0.01770804355275251,
+    "q3": -0.014479982123945218,
+    "iqr": 0.0032280614288072926
+   },
+   "B": {
+    "n": 3,
+    "median": -0.014905374397404823,
+    "mean": -0.014434988304762935,
+    "min": -0.015394570524087436,
+    "max": -0.013005019992796544,
+    "q1": -0.01514997246074613,
+    "q3": -0.013955197195100685,
+    "iqr": 0.0011947752656454452
+   },
+   "effect_B_minus_A": {
+    "median": 0.00169279283842326,
+    "mean": 0.0014909730677595216
+   },
+   "permutation": {
+    "statistic": 0.0014909730677595216,
+    "p_two_sided": 0.5,
+    "n_relabellings": 20
+   },
+   "bootstrap": {
+    "ci95": [
+     -0.0030327735120250863,
+     0.005812899876880393
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  },
+  "failed_runs_without_a_value": []
+ },
+ "est_usd_total": 3.6486669999999997,
+ "commit": "b6fdc51e4d9a935ec3dad4f3debcf115d3f6e779"
+}
