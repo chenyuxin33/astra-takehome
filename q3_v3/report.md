@@ -4,7 +4,7 @@ Every number here comes from a committed artifact named next to it.
 Development history and gate decisions: `PROGRESS.md`, `GATE_A_DRAFT.md`,
 `GATE_C_PLAN.md`, git log.
 
-**Time spent:** _to be filled in by the author._
+**Time spent:** approximately 5 hours.
 
 ## 1. Results at a glance
 
