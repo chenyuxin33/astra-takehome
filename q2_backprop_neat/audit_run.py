@@ -2,16 +2,34 @@
 
     python audit_run.py a1_a10x100_lamarck_xor_s0 [more run ids ...]
     python audit_run.py --prefix pilot2b_          # every run dir with that prefix
+    python audit_run.py --expect-static-crash --prefix a2_
 
 Reads only the run's own artifacts, re-derives each quantity with its own
 parsing, and exits non-zero if any check fails. Read-only; touches no
 held-out data (it reads fit / validation only, through champion_io).
+
+--inherit shuffled runs are checked without shuffle.py: on every refined
+evaluation the logged theta_used values must hash to theta_used, each
+logged permutation must be a permutation of its group with no fixed point
+(group size >= 2) or the identity (size 0 or 1), and the values permuted
+groupwise must hash to theta_post == theta_inherited.
+
+--expect-static-crash: a static-speciation run that stopped in
+neat-python's reproduction with the spawn conflict ("Configuration
+conflict: population size ...") is an outcome of A2, not an error. Such a
+run passes if its failure record is complete and consistent: exit code 1,
+no champion files, spend <= 30,000 and == the re-summed log, generations
+logged < planned, the last speciation more species than the population can
+spawn, a constant threshold, and the inheritance invariant on every logged
+evaluation. Every other failure still fails the audit.
 """
 
 from __future__ import annotations
 
+import configparser
 import csv
 import gzip
+import hashlib
 import json
 import re
 import subprocess
@@ -22,14 +40,97 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import numpy as np  # noqa: E402
+
 from champion_io import ChampionMismatch, load_champion  # noqa: E402
 from splits import split_info  # noqa: E402
 
 BUDGET = 30_000
 PROTECTED = ("q2_backprop_neat/", "q1_slimevolley/budget.py", "q3_v3/evo/budget.py")
+STATIC_CRASH = "RuntimeError: Configuration conflict: population size"
+CHAMPION_FILES = ("champion.pkl", "champion_genotype.pkl", "champion_theta.npy",
+                  "selection.json", "hall_of_fame.csv")
 
 
-def audit(run_dir: Path) -> list[tuple[str, bool, str]]:
+def _sha(values) -> str:
+    return hashlib.sha256(np.ascontiguousarray(values, dtype=float).tobytes()).hexdigest()
+
+
+def shuffle_problems(ev) -> list[str]:
+    """Independent recheck of every shuffled evaluation (no shuffle.py)."""
+    bad = []
+    for e in ev:
+        where = f"gen {e['generation']} genome {e['genome_id']}"
+        sh = e.get("shuffle", "absent")
+        if not e["refined"]:
+            if sh is not None or e["theta_post"] != e["theta_pre"] or \
+                    e["genotype_hash_post"] != e["genotype_hash_pre"]:
+                bad.append(f"{where}: unrefined genome changed or carries a shuffle")
+            continue
+        if sh in (None, "absent") or e.get("theta_used_values") is None:
+            bad.append(f"{where}: refined but no shuffle record")
+            continue
+        used = np.array(e["theta_used_values"], dtype=float)
+        k, m = sh["n_weights"], sh["n_biases"]
+        if _sha(used) != e["theta_used"] or k + m != len(used):
+            bad.append(f"{where}: logged theta_used values do not match their hash / group sizes")
+            continue
+        pw, pb = list(sh["perm_weights"]), list(sh["perm_biases"])
+        for name, p, n in (("weight", pw, k), ("bias", pb, m)):
+            if sorted(p) != list(range(n)):
+                bad.append(f"{where}: {name} permutation is not a permutation of its group")
+            elif n >= 2 and any(p[i] == i for i in range(n)):
+                bad.append(f"{where}: {name} permutation has a fixed point")
+        written = np.concatenate([used[:k][pw], used[k:][pb]]) if len(used) else used
+        if _sha(written) != e["theta_post"] or e["theta_post"] != e["theta_inherited"]:
+            bad.append(f"{where}: theta_post != the logged permutation of theta_used")
+        moved = sum(p[i] != i for p in (pw, pb) for i in range(len(p)))
+        if moved != sh["positions_moved"] or sh["nontrivial"] != (k >= 2 or m >= 2):
+            bad.append(f"{where}: positions_moved / nontrivial inconsistent with the permutations")
+    return bad
+
+
+def inheritance_ok(strat, ev):
+    if strat == "lamarck":
+        return all(e["theta_post"] == e["theta_used"] for e in ev), ""
+    if strat == "shuffled":
+        bad = shuffle_problems(ev)
+        return not bad, "; ".join(bad[:3])
+    return all(e["theta_post"] == e["theta_pre"] and e["genotype_hash_post"] == e["genotype_hash_pre"]
+               for e in ev), ""
+
+
+def audit_static_crash(run_dir, args, budget, fail, check) -> None:
+    """The failure record of an expected static-speciation crash."""
+    check("failure classified as a static speciation crash (exit 1, neat's spawn conflict)",
+          args["speciation"] == "static" and fail.get("exit_code") == 1
+          and fail.get("reason", "").startswith(STATIC_CRASH), fail.get("reason", "")[:100])
+    present = [f for f in CHAMPION_FILES if (run_dir / f).exists()]
+    check("no champion, selection or hall-of-fame file", not present, str(present))
+    with gzip.open(run_dir / "evaluations.jsonl.gz", "rt", encoding="utf-8") as fh:
+        ev = [json.loads(l) for l in fh]
+    with (run_dir / "speciation.csv").open() as fh:
+        rows = list(csv.DictReader(fh))
+    gens = {e["generation"] for e in ev}
+    logged = sum(e["steps"] for e in ev)
+    check("spent <= 30,000 and == per-generation == re-summed log; fewer generations than planned",
+          budget["spent"] <= BUDGET and budget["spent"] == sum(budget["per_generation"]) == logged
+          and len(gens) < args["generations_planned"],
+          f"{budget['spent']:,} spent over {len(gens)} of {args['generations_planned']} generations")
+    cp = configparser.ConfigParser()
+    cp.read(run_dir / "neat_config.ini")
+    rc = cp["DefaultReproduction"]                 # neat-python defaults: elitism 0, min size 1
+    min_size = max(int(rc.get("elitism", "0")), int(rc.get("min_species_size", "1")))
+    check("the last committed partition has more species than the population can spawn",
+          rows and int(rows[-1]["species"]) * min_size > args["pop_size"]
+          and all(float(r["threshold"]) == float(rows[0]["threshold"]) for r in rows),
+          f"{rows[-1]['species'] if rows else '?'} species at the end")
+    ok, detail = inheritance_ok(args["inherit"], ev)
+    check(f"{args['inherit']}: inheritance invariant on every logged evaluation", ok,
+          detail or f"{len(ev)} evaluations")
+
+
+def audit(run_dir: Path, expect_static_crash: bool = False) -> list[tuple[str, bool, str]]:
     out: list[tuple[str, bool, str]] = []
 
     def check(name, ok, detail=""):
@@ -44,6 +145,9 @@ def audit(run_dir: Path) -> list[tuple[str, bool, str]]:
     if not check("args.json, run_meta.json, budget.json present", args and meta and budget):
         return out
     fail = load("failure.json")
+    if fail is not None and expect_static_crash and args.get("speciation") == "static":
+        audit_static_crash(run_dir, args, budget, fail, check)
+        return out
     if not check("no failure.json", fail is None, (fail or {}).get("reason", "")[:120]):
         return out
 
@@ -86,12 +190,8 @@ def audit(run_dir: Path) -> list[tuple[str, bool, str]]:
         check("exactly quota genomes refined in every generation",
               all(sum(e["refined"] for e in g) == args["quota"] for g in by_gen.values()))
     strat = args["inherit"]
-    if strat == "lamarck":
-        inh = all(e["theta_post"] == e["theta_used"] for e in ev)
-    else:
-        inh = all(e["theta_post"] == e["theta_pre"] and e["genotype_hash_post"] == e["genotype_hash_pre"]
-                  for e in ev)
-    check(f"{strat}: inheritance invariant on every evaluation", inh, f"{len(ev)} evaluations")
+    inh, detail = inheritance_ok(strat, ev)
+    check(f"{strat}: inheritance invariant on every evaluation", inh, detail or f"{len(ev)} evaluations")
     check("fitness == fit accuracy - lam * conns on every evaluation",
           all(e["fitness"] == e["fit_acc_post"] - e["penalty"] and e["penalty"] == args["lam"] * e["conns"]
               for e in ev))
@@ -147,14 +247,16 @@ def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 2
-    if argv[0] == "--prefix":
+    expect = argv[0] == "--expect-static-crash"
+    argv = argv[1:] if expect else argv
+    if argv and argv[0] == "--prefix":
         ids = sorted(p.name for p in (HERE / "runs").iterdir()
                      if p.is_dir() and p.name.startswith(argv[1]))
     else:
         ids = argv
-    failed_runs = 0
+    failed_runs, crashes = 0, 0
     for run_id in ids:
-        results = audit(HERE / "runs" / run_id)
+        results = audit(HERE / "runs" / run_id, expect)
         bad = [r for r in results if not r[1]]
         meta = HERE / "runs" / run_id / "run_meta.json"
         commit = json.loads(meta.read_text())["git_commit"][:10] if meta.exists() else "?"
@@ -162,7 +264,9 @@ def main(argv: list[str]) -> int:
         for name, ok, detail in results if bad or len(ids) == 1 else []:
             print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
         failed_runs += bool(bad)
-    print(f"{len(ids)} runs audited, {failed_runs} with failures")
+        crashes += any(r[0].startswith("failure classified") and r[1] for r in results)
+    print(f"{len(ids)} runs audited, {failed_runs} with failures"
+          + (f", {crashes} expected static crashes with a complete record" if expect else ""))
     return 1 if failed_runs or not ids else 0
 
 
