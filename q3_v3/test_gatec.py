@@ -201,15 +201,37 @@ def main() -> int:
                            env=ENV, capture_output=True, text=True)
         check("CLI: held-out mode refuses any manifest but the committed one",
               r.returncode == 2 and "REFUSED" in r.stdout, r.stdout)
+        hd_before = snapshot(HERE / "heldout") if (HERE / "heldout").exists() else None
         r = subprocess.run([sys.executable, "evaluate_heldout.py", "--manifest", str(man_p),
                             "--dry-run-validation", str(HERE / "heldout")], cwd=HERE, env=ENV,
                            capture_output=True, text=True)
-        check("CLI: dry run may not write the held-out output directory",
-              r.returncode == 2 and "REFUSED" in r.stdout and not (HERE / "heldout").exists())
+        hd_after = snapshot(HERE / "heldout") if (HERE / "heldout").exists() else None
+        check("CLI: dry run may not write the held-out output directory (left as it was)",
+              r.returncode == 2 and "REFUSED" in r.stdout and hd_after == hd_before)
 
-    check("no held-out output exists in the repository",
-          not real_heldout_before and not (HERE / "heldout").exists()
-          and not list(HERE.rglob("heldout_results.json")))
+    # Lifecycle: before Gate C no held-out output may exist; after the one-shot
+    # evaluation (326e3ac) exactly the committed heldout/ output exists, the
+    # tests never wrote it, and the evaluator refuses a second run.
+    hd = HERE / "heldout"
+    found = sorted(p.relative_to(HERE).as_posix() for p in HERE.rglob("heldout_results.json"))
+    if not real_heldout_before:
+        check("before Gate C: no held-out output exists in the repository",
+              not hd.exists() and not found, found)
+    else:
+        tracked = subprocess.run(["git", "ls-files", "heldout"], cwd=HERE, capture_output=True,
+                                 text=True).stdout.split()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "heldout"], cwd=HERE,
+                               capture_output=True, text=True).stdout.strip()
+        check("after Gate C: only the committed one-shot output exists, unchanged",
+              found == ["heldout/heldout_results.json"] and sorted(tracked) ==
+              ["heldout/heldout_report.md", "heldout/heldout_results.json"] and not dirty,
+              (found, tracked, dirty))
+        try:
+            EH.preflight(EH.MANIFEST, "HELD_OUT", EH.HELDOUT_DIR)
+            locked = False
+        except EH.Refused as exc:
+            locked = "already exists" in str(exc)
+        check("after Gate C: the evaluator refuses a second held-out run", locked)
     bad = [n for n, ok in RESULTS if not ok]
     print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} checks passed")
     for n in bad:
