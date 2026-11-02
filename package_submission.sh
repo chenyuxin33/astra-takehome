@@ -62,9 +62,10 @@ LIST0="$STAGE/files0"        # null-delimited, for tar
 LIST="$STAGE/files.txt"      # newline-delimited, for counting
 CANDIDATES0="$STAGE/candidates0"
 
+# .claude/ holds local coding-agent settings, not submission material.
 find . \
     \( -name .git -o -name .venv -o -name venv -o -name env \
-       -o -name __pycache__ -o -name checkpoints \) -prune \
+       -o -name __pycache__ -o -name checkpoints -o -name .claude \) -prune \
     -o -type f \
     \( -name '*.md' -o -name '*.pdf' -o -name '*.html' -o -name '*.ipynb' \
        -o -name '*.docx' -o -name '*.txt' \
