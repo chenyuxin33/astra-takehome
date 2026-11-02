@@ -111,8 +111,9 @@ default sampling.
 
 **Exact definitions (fixed before `analyze_ab.py` was written):**
 - **Scores.** Each run's score is the audit's re-score of `best.py` on PUBLIC.
-  Statistics use only runs whose audit verdict is PASS. Failed and INVALID
-  runs are listed with their status and left out of the statistics.
+  *(Superseded by Amendment 1 below:)* statistics use only runs whose audit
+  verdict is PASS. Failed and INVALID runs are listed with their status and
+  left out of the statistics.
 - **Descriptive statistics.** Median, mean, min and max. Q1 and Q3 use
   `numpy.percentile` with the default linear method, the same as
   `statistics.quantiles(method="inclusive")`. IQR = Q3 − Q1.
@@ -146,6 +147,45 @@ measures.
 **Invalid runs.** A champion that fails the static or interface audit marks
 its run INVALID. The run is preserved and reported. No lower-ranked candidate
 is substituted, and any replacement run needs approval.
+
+### Amendment 1: failed runs (adopted after pair 1, before pair 2)
+
+This was written after A1 and B1 were seen and before any later run. It
+replaces the earlier rule, "Failed and INVALID runs are … left out of the
+statistics". It also replaces the proposal in `PROGRESS.md` at `9906a41`.
+The reason for it is that B1 used 80% of the shipped 500K per-run token
+cap.
+
+- **Run outcomes.** Every attempted formal run (one with a manifest) is
+  either *completed* or a *formal failure*:
+  - *completed* means `result.json` says success and the audit verdict is
+    PASS;
+  - a *formal failure* is anything else: `budget_exhausted`, `no_champion`,
+    `error`, or an audit verdict of FAIL or INVALID_CHAMPION.
+
+  A failure is an informative outcome of its arm, not a missing
+  observation. It is preserved and reported. It is never rerun or replaced
+  without approval.
+- **Primary analysis.** The planned primary numeric comparison covers all
+  ten champion scores.
+  - **Complete:** all ten runs exist and all completed. Only then are the
+    primary statistics computed.
+  - **Incomplete:** any attempted run is a formal failure. The primary
+    numeric comparison is then not computed. The analysis instead reports,
+    per arm, the attempted, completed and failed counts, the completion and
+    failure rates, and every failure's status.
+  - **Pending:** runs are still missing and none has failed (interim only).
+- **Secondary, labelled "survivor-conditioned".** The same statistics on
+  completed runs only. It is always labelled as conditioned on survival.
+  It is never presented as the primary result.
+- **Exploratory sensitivity, labelled "exploratory".** For a failed run with
+  at least one completed generation, take the best logged candidate at its
+  last completed generation, the earliest at the logged best score. Re-score
+  it on PUBLIC, but only if the static scan is clean. Then recompute the
+  statistics with these values in place of the missing champions.
+  - It is never a champion.
+  - It is never written as `best.py`.
+  - It is never used for selection or for any held-out step.
 
 **Tooling.** The tooling is done and tested:
 - `formal_ab.sh`;
