@@ -1,0 +1,21 @@
+{
+  "dataset": "xor",
+  "inherit": "baldwin",
+  "steps": 50,
+  "refine_fraction": 0.2,
+  "budget": 30000,
+  "generations": null,
+  "lam": 0.064,
+  "lr": 0.3,
+  "max_conns": null,
+  "hall_size": 10,
+  "config": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/neat_config.ini",
+  "run_id": "pilot2_lam0.064_a50x20_baldwin_xor_s100",
+  "runs_dir": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs",
+  "seed": 100,
+  "quiet": true,
+  "pop_size": 100,
+  "quota": 20,
+  "generations_planned": 30,
+  "steps_planned": 30000
+}

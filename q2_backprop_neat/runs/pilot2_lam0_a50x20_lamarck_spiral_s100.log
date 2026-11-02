@@ -1,0 +1,20 @@
+dataset spiral | lamarck | pop 100 | 50 steps x 20 genomes | -> 30 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+Traceback (most recent call last):
+  File "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/main.py", line 439, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/main.py", line 367, in main
+    pop.run(evo.evaluate, generations)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/.venv/lib/python3.13/site-packages/neat/population.py", line 128, in run
+    self.population = self.reproduction.reproduce(self.config, self.species,
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                  self.config.pop_size, self.generation)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/.venv/lib/python3.13/site-packages/neat/reproduction.py", line 224, in reproduce
+    spawn_amounts = self._adjust_spawn_exact(spawn_amounts, pop_size, min_species_size)
+  File "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/.venv/lib/python3.13/site-packages/neat/reproduction.py", line 109, in _adjust_spawn_exact
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: Configuration conflict: population size 100 is less than num_species * min_species_size 102 (51 * 2). Cannot satisfy per-species minima.

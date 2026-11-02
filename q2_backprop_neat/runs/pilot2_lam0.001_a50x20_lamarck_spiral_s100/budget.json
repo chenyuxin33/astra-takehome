@@ -1,0 +1,31 @@
+{
+  "summary": "19,000/30,000 gradient steps over 380 refinements",
+  "spent": 19000,
+  "limit": 30000,
+  "refinements": 380,
+  "planned": 30000,
+  "eligible_steps": 19000,
+  "logged_steps": 19000,
+  "per_generation": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "cap_repairs": null
+}

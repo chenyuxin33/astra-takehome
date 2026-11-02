@@ -1,0 +1,2 @@
+FAILED pilot2_lam0_a50x20_lamarck_spiral_s100 (exit 1)
+FAILED pilot2_lam0.001_a50x20_lamarck_spiral_s100 (exit 1)
