@@ -2,8 +2,15 @@
 # Q2 formal runs (validation drives every choice; held-out is read only at Gate C).
 #
 #   bash formal.sh a1           # Gate A1: allocation study, 135 runs
-#   DRY=1 bash formal.sh a1     # print the exact commands, run nothing
-#   python analyze_a1.py        # tables + the pre-registered allocation rule
+#   bash formal.sh a3           # Gate A3: 150 positive-lambda frontier + 30 capped runs
+#   DRY=1 bash formal.sh a3     # print the exact commands, run nothing
+#   python analyze_a1.py        # A1 tables + the pre-registered allocation rule
+#   python analyze_a3.py        # frontier / <= 6 tables (+ --check-commands before running)
+#
+# A3 uses the A1-settled allocation a200x05 (200 steps x 5% x 30 generations).
+# Its lambda = 0 frontier point is the 30 existing A1 a200x05 runs, whose
+# commands differ from the frontier commands only in --lam (checked by
+# analyze_a3.py --check-commands); they are not rerun.
 #
 # Fixed for every formal run: lr 0.1 (pilot 1b), adaptive speciation with
 # the defaults (band 4-12, x/÷1.2, T in [0.5, 100]), formal seeds 0-4.
@@ -39,7 +46,18 @@ case "$mode" in
         done
       done
     done ;;
-  *) echo "usage: formal.sh a1" >&2; exit 2 ;;
+  a3)
+    for ds in xor spiral spiral3; do
+      for seed in 0 1 2 3 4; do
+        for strat in lamarck baldwin; do
+          for lam in 0.001 0.0028 0.008 0.023 0.064; do
+            jobs+=("--dataset $ds --inherit $strat --steps 200 --refine-fraction 0.05 --lr $LR --lam $lam --seed $seed --speciation adaptive --run-id a3_lam${lam}_a200x05_${strat}_${ds}_s${seed}")
+          done
+          jobs+=("--dataset $ds --inherit $strat --steps 200 --refine-fraction 0.05 --lr $LR --max-conns 6 --seed $seed --speciation adaptive --run-id a3_cap6_a200x05_${strat}_${ds}_s${seed}")
+        done
+      done
+    done ;;
+  *) echo "usage: formal.sh a1 | a3" >&2; exit 2 ;;
 esac
 
 if [ -n "${DRY:-}" ]; then
