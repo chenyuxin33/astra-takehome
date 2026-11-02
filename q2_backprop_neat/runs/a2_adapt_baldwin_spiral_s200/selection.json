@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "dataset": "spiral",
+  "strategy": "baldwin",
+  "seed": 200,
+  "lam": 0.0,
+  "max_conns": null,
+  "selection_rule": "max validation accuracy over hall of fame; ties: fewer connections, then earlier snapshot",
+  "champion": {
+    "generation": 26,
+    "genome_id": 2106,
+    "fitness": 0.8857142857142857,
+    "penalty": 0.0,
+    "fit_acc": 0.8857142857142857,
+    "val_acc": 0.9,
+    "fit_loss": 0.30158040695958926,
+    "conns": 7,
+    "nodes": 4,
+    "steps": 200
+  },
+  "budget": "30,000/30,000 gradient steps over 150 refinements",
+  "files": {
+    "champion.pkl": "a0472409d761835490a8c683ca5cdaad498914a6b721c99a6ba0ab72141d1c08",
+    "champion_genotype.pkl": "62bb60cda33574fa878a6a32c3f2ee4c1df411ec49f88b11c43abc06e4e15fb7",
+    "champion_theta.npy": "c18e6583a631c913ff065c982b00b9cfe3ebe26db4065752a575b084ee424c2a"
+  },
+  "champion_genome_hash": "47c361a1070ca4c85e111b085dbe32c58d1f6b1454d4e323f8a7f8e9a5fcade7",
+  "genotype_hash": "293706e884b7681fc3df4d16e72be2dcbcf5f8c74bf1d84ea4a4e0511a8ea3ea",
+  "theta_hash": "ee20ce5410a3c6258ad7ad56e47d6c72d72a8ab2b17fa80a51e0b32a6016185b"
+}
