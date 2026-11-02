@@ -33,12 +33,26 @@ user in their own terminal. Stopped before Sonnet or any formal run.
 
 | | |
 |---|---|
-| real estimated spend (`spend_audit.py`) | $0.0067 (one Haiku call) |
-| provider-settled spend | not recorded; the user still needs to read it off the OpenRouter dashboard |
+| provider-reported usage | 2,307 tokens (1,209 in / 1,098 out), one Haiku call |
+| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $0.0067 |
+| provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
 | paid calls made | 1 (`smoke_haiku_g1c1_r3`) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
+
+**Spend policy, given that settled cost cannot be observed:**
+- Every dollar figure here is a local estimate: provider-reported tokens
+  priced with the `spend.py` table. None of it is a settled charge, and none
+  of it may be reported as one.
+- The table's rates are unverified, so the estimate may be off in either
+  direction.
+- The conservative guard stays in force. `safe_run.py` refuses any llm run
+  when estimated spend plus that run's worst-case upper bound would exceed
+  $9.00. The remaining $1.00 of the $10 credit is margin for estimation error
+  and for errored calls, whose billing is unknown.
+- Plans are sized on upper bounds, not on expected cost.
+- An "insufficient credit" error from the provider is a stop condition.
 
 ## Open limitations
 
@@ -82,11 +96,21 @@ Smoke r3:
 
 ## Next action (needs a decision)
 
-- **Provider-settled cost of r3:** read it off the OpenRouter dashboard, then
-  run `spend_audit.py --settled-usd X`.
-- **Sonnet smoke:** separately approved, one call, upper bound $0.037. It
-  confirms the slug, availability, output behaviour and cost before arm B is
-  frozen.
+- **Provider-settled cost:** unavailable (see Spend). Do not wait for it, and
+  do not pass `--settled-usd`.
+- **Sonnet smoke (awaiting approval; not run):** one call to slug
+  `anthropic/claude-sonnet-5`, run as `smoke_sonnet5_g1c1`.
+  - **Source of the slug:** the scaffold's `spend.py` RATES and the
+    `llm_client.py` docstring. It has not been checked against OpenRouter.
+  - **Command:**
+    `env -u EVO_REASONING EVO_MODEL=anthropic/claude-sonnet-5 ../.venv/bin/python safe_run.py --client llm --generations 1 --candidates 1 --run-id smoke_sonnet5_g1c1`
+  - **Estimate:** about $0.013–0.023 at the `spend.py` rates of $2 / $10 per
+    million tokens, which are unverified.
+  - **Upper bound:** $0.0365.
+  - **Guard:** $0.0067 + $0.0365 = $0.0432, under the $9.00 limit.
+  - **Purpose:** confirm the slug, availability, output behaviour (a complete
+    code block, no truncation at 2,048 tokens) and token usage before arm B is
+    frozen.
 - **Running it:** the agent's tool shell has no key, so paid runs are run by
   the user in their own terminal through `safe_run.py`. The agent then runs
   the audit and spend checks with `env -u OPENROUTER_API_KEY`.

@@ -83,10 +83,10 @@ into the $2.90 reserve.
 
 - **Current OpenRouter prices** for `anthropic/claude-haiku-4.5` and Sonnet 5.
   The `spend.py` table is not proof of them.
-- **Whether the usage fields match billing.** The provider's
-  `usage.prompt_tokens/completion_tokens` must equal what OpenRouter bills.
-  Check this against the dashboard after the smoke, allowing for settlement
-  lag.
+- **Whether the usage fields match billing.** This cannot be checked. ASTRA
+  provisioned the key without a dashboard the user can see, so settled cost
+  stays unknown. All $ figures are estimates from the `spend.py` rates, and
+  the $9.00 guard with worst-case upper bounds is what keeps spend in check.
 - **Whether the client works end to end.** The openai 3.42.0 client must reach
   OpenRouter at `BASE_URL` and return text with a fenced code block that the
   loop extracts.
