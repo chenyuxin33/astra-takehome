@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. The Gate A arms are frozen: Haiku with 4 candidates
-against 8. The tooling is committed (`0706e4d`). Waiting for approval of the
-first pair, A1/B1. No formal run has started.
+Last updated: 2026-11-02. Gate A pair 1 (A1, B1) is done, audited and
+committed (`54fdfbf`). Estimated spend is $1.2120; settled cost is unknown.
+Waiting for a decision on pairs 2–5.
 
 ## Hard rules in force
 
@@ -34,10 +34,10 @@ first pair, A1/B1. No formal run has started.
 
 | | |
 |---|---|
-| provider-reported usage | Haiku 2,307 tokens (1,209 / 1,098); Sonnet 5 3,423 tokens (1,375 / 2,048) |
-| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $0.0299 ($0.0067 Haiku + $0.0232 Sonnet) |
+| provider-reported usage | smokes: Haiku 2,307, Sonnet 5 3,423; A1 181,404 (133,776 / 47,628); B1 400,269 (297,792 / 102,477) |
+| local estimated spend (`spend_audit.py`, `spend.py` rate table) | $1.2120 (smokes $0.0299 + A1 $0.3719 + B1 $0.8102) |
 | provider-settled spend | **unknown, and it will stay unknown**: ASTRA provisioned the key, and it is not attached to an account the user can see, so there is no dashboard to check |
-| paid calls made | 2 (`smoke_haiku_g1c1_r3`, `smoke_sonnet5_g1c1`) |
+| paid calls made | 146 (2 smokes + A1 48 + B1 96) |
 
 The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
 at Haiku rates. That is a known scaffold defect.
@@ -98,14 +98,42 @@ Sonnet smoke:
 - **Consequence.** Sonnet is not used as arm B (see `GATE_A_DRAFT.md`). It
   stays a candidate for the finding.
 
+## Gate A pair 1 (interim, n = 1 per arm: no inference)
+
+| run | calls | tokens in / out | est $ | cap use | PUBLIC | validation | audit |
+|---|---|---|---|---|---|---|---|
+| `A_haiku_c4_r1` | 48 | 133,776 / 47,628 | 0.3719 | 36% | −0.018818 | −0.019111 | PASS |
+| `B_haiku_c8_r1` | 96 | 297,792 / 102,477 | 0.8102 | **80%** | −0.014905 | −0.015428 | PASS |
+
+- **Token logs agree.** The terminal, `token_log` and `call_usage` match call
+  for call. No errors, no unlogged calls, no output at the 2,048-token cap,
+  and every candidate was valid.
+- **Identity check passed.** Interim analysis is in
+  `analysis/ab_interim_pair1/`.
+- **The champions are legitimate.** Both are moment estimators with
+  hand-tuned constants (B1: axis scale 1.73, amplitude at the 77th
+  percentile). No lookup.
+- **Cap risk for arm B.** B1 used 400K of the shipped 500K per-run token cap.
+  A B run would reach the cap with about 26% more tokens per generation (about
+  43.9K against 34.8K observed). The shipped `main()` then writes no `best.py`.
+
+## Proposed pre-registration amendment (NOT adopted yet; needs approval before pair 2)
+
+This is written after seeing pair 1, before pairs 2–5, and it does not change
+the primary metric.
+- **A budget-exhausted run** stays `budget_exhausted`. It is preserved,
+  reported, and left out of the primary statistics. `formal_ab.sh` stops on it
+  (exit 5), and continuing needs approval.
+- **Sensitivity analysis** (secondary): that run's best logged candidate at
+  its last completed generation, re-scored from `run_log`, is reported. The
+  primary statistics are also recomputed with it included.
+- **Implementation:** a small, tested `analyze_ab.py` addition. Free.
+
 ## Next action (needs a decision)
 
-- **Approval for pair 1 only.** The user runs, in their own terminal from
-  `q3_v3/` with the key set, `bash formal_ab.sh 1 1`. Expected cost $1.26,
-  worst case $2.63.
-- **Then the agent**, with the key unset, runs `analyze_ab.py --allow-partial`,
-  re-estimates the remaining pairs, commits the artifacts, and stops before
-  pair 2.
-- **Sonnet.** The client is not modified for Sonnet. The truncation stays a
-  documented failed smoke and a candidate for the finding.
+- **Recommendation:** adopt the amendment, which is free, then approve pairs
+  2–5 as one batch, `bash formal_ab.sh 2 5`. It stops at the first failure.
+- **Projected cost:** about 4 × $1.18 = $4.73, for a formal total of about
+  $5.91. That is under the $6.60 plan threshold. Worst case is guarded at
+  $9.00.
 - **Provider-settled cost** is unavailable; do not pass `--settled-usd`.
