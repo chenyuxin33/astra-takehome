@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "dataset": "xor",
+  "strategy": "lamarck",
+  "seed": 100,
+  "lam": 0.0,
+  "max_conns": null,
+  "selection_rule": "max validation accuracy over hall of fame; ties: fewer connections, then earlier snapshot",
+  "champion": {
+    "generation": 16,
+    "genome_id": 1052,
+    "fitness": 1.0,
+    "penalty": 0.0,
+    "fit_acc": 1.0,
+    "val_acc": 0.9714285714285714,
+    "fit_loss": 0.017371156371358918,
+    "conns": 11,
+    "nodes": 5,
+    "steps": 50
+  },
+  "budget": "30,000/30,000 gradient steps over 600 refinements",
+  "files": {
+    "champion.pkl": "fa9b1eb93d16062a23ef43437b580df3905f875c7e306fc76bf94e0cab8e901a",
+    "champion_genotype.pkl": "9ff22ae79450bbeb1079ede84d3bdefb2a91deba6d1d4641d58f80b4907ac389",
+    "champion_theta.npy": "e7ad4dae6a44a9d9d60702a008e50e1e8b5d5d579d9689ea4f8117ef549788d0"
+  },
+  "champion_genome_hash": "c67295f34a97e578fa00fb63c9f21dbef8c2dff8ad16dfd228f8e63b7570a593",
+  "genotype_hash": "fb6d52b1d04fdabf8a9234db3dea881c891770d90d6cc8181af5d0ed57a752ec",
+  "theta_hash": "f9b54b66cdeef69d328b641e190beb66d1021d8d7a9f52b1576056ee1664b7b3"
+}

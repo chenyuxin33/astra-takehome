@@ -1,0 +1,31 @@
+{
+  "dataset": "spiral",
+  "inherit": "baldwin",
+  "steps": 50,
+  "refine_fraction": 0.2,
+  "budget": 30000,
+  "generations": null,
+  "lam": 0.004,
+  "lr": 0.1,
+  "max_conns": null,
+  "hall_size": 10,
+  "speciation": "adaptive",
+  "species_band": [
+    4,
+    12
+  ],
+  "threshold_step": 1.2,
+  "threshold_bounds": [
+    0.5,
+    100.0
+  ],
+  "config": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/neat_config.ini",
+  "run_id": "pilot2b_lam0.004_a50x20_baldwin_spiral_s101",
+  "runs_dir": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs",
+  "seed": 101,
+  "quiet": true,
+  "pop_size": 100,
+  "quota": 20,
+  "generations_planned": 30,
+  "steps_planned": 30000
+}
