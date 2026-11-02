@@ -1,0 +1,8 @@
+task=ellipses client=openrouter:anthropic/claude-sonnet-5 cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0272  valid 0/1  tokens 3,423
+
+best score: -0.0272
+budget    : 1 calls, 1,375 in + 2,048 out = 3,423 tokens (1% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/smoke_sonnet5_g1c1/best.py

@@ -1,0 +1,27 @@
+{
+ "run_id": "smoke_sonnet5_g1c1",
+ "run_dir": "runs/smoke_sonnet5_g1c1",
+ "checks": {
+  "artifacts": "ok",
+  "integrity": "ok",
+  "tokens": "ok",
+  "champion": "ok",
+  "interface": "ok",
+  "static": "ok"
+ },
+ "failures": [],
+ "warnings": [],
+ "commit": "b63deb081b933dcbef2070d776f2c4f3680cf726",
+ "dirty": [],
+ "client": "llm",
+ "model": "anthropic/claude-sonnet-5",
+ "result_status": "success",
+ "champion_score_public": -0.027190203015196764,
+ "logged_best": -0.027190203015196764,
+ "n_logged_candidates": 1,
+ "champion_is_seed": true,
+ "flagged_candidates": {},
+ "verdict": "PASS",
+ "audited_utc": "2026-11-02T08:39:57+00:00",
+ "audit_commit": "b63deb081b933dcbef2070d776f2c4f3680cf726"
+}

@@ -1,0 +1,8 @@
+{
+ "run_id": "smoke_sonnet5_g1c1",
+ "status": "success",
+ "exit_code": 0,
+ "ended_utc": "2026-11-02T08:37:56+00:00",
+ "duration_s": 25.887,
+ "provider_calls_recorded": 1
+}
