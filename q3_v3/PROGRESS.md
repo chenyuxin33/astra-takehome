@@ -1,8 +1,9 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02. Gate A is complete. Gate C is prepared: the manifest
-is frozen and committed (`9460ad7`). Waiting for approval of the one-shot
-HELD_OUT evaluation. No held-out score exists.
+Last updated: 2026-11-02. Gate C is done: the one-shot HELD_OUT evaluation ran
+once (`326e3ac`), and the results are in `heldout/` and `GATE_C_PLAN.md`.
+**Never rerun it**; the evaluator refuses. Estimated spend is $6.0083,
+settled cost unknown.
 
 ## Hard rules in force
 
@@ -33,6 +34,7 @@ HELD_OUT evaluation. No held-out score exists.
 | PUBLIC race | `diagnostics/race_public/` (shipped `race.py`, all 10 champions, `c9c5e9b`) |
 | Gate C tooling | `gatec_entries.py`, `gatec_manifest.py`, `evaluate_heldout.py`; `test_gatec.py` 29/29 (`e7a435f`) |
 | frozen manifest | `heldout_manifest.json` sha256 `3617d462…` (`9460ad7`); tripwired preflight passes |
+| **Gate C held-out result** | `heldout/heldout_results.json` (`326e3ac`). Student −0.009691; selected champion −0.011648; honest VAE −0.014221; cached VAE −0.034619; oracle −0.009933 |
 | Gate A tooling | `formal_ab.sh`, `analyze_ab.py`; `test_ab.py` 75/75 (`0706e4d`, amended `fc771e8`) |
 
 ## Spend
@@ -170,15 +172,16 @@ response.
   never a champion.
 - **Text:** `GATE_A_DRAFT.md` (`4782286`). **Code and tests:** `fc771e8`.
 
-## Next action (needs Gate C approval)
+## Next action (needs a decision)
 
-- **One-shot command:**
-  `cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python evaluate_heldout.py`.
-  Cost $0, no API calls. It writes `heldout/heldout_results.json` and
-  `heldout/heldout_report.md` once.
-- **Run it exactly once.** Do not change the champion, tune or rerun
-  afterwards. The only exception is a documented infrastructure failure that
-  revealed no outcome.
-- **Still to do after Gate C:** the incumbent verdict and the finding, the
-  report, the Q3 review demo, and Gate D. Budget: $3.99 estimated remaining;
-  settled cost unknown.
+- **Gate C is complete.** Do not rerun `evaluate_heldout.py`, change the
+  champion, or tune anything.
+- **Remaining Q3 deliverables, all free:**
+  - the report, covering the model and its race, the runs and spend, the A/B
+    variance result, the incumbent verdict, and what went wrong;
+  - `finding.md`;
+  - the Q3 review demo described in CLAUDE.md §9;
+  - the Gate D audit and packaging.
+- **Optional finding probes:** at most $0.75–1.00, each approved separately.
+  $3.99 estimated credit remains.
+- **Provider-settled cost** is unavailable; do not pass `--settled-usd`.

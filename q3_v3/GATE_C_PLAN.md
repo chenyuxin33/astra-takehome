@@ -1,8 +1,8 @@
 # Q3 Gate C: champion selection and the one-shot HELD_OUT evaluation
 
-Written and committed before any Gate C tooling. HELD_OUT has not been
-inspected, scored or used. `import data` builds it in memory; that is the only
-contact so far.
+Written and committed before any Gate C tooling (`f0b64f0`). **The one-shot
+evaluation has now run, exactly once (`326e3ac`).** The results are below and
+in `heldout/`.
 
 ## Selected loop champion (approved by the user)
 
@@ -64,3 +64,43 @@ which is final on PUBLIC.
 - **After it runs,** nothing is re-selected, retuned or rerun for a better
   number.
 - **Cost:** none. It makes no API calls.
+
+## Result of the one-shot evaluation (run once; nothing re-selected or rerun)
+
+**How it ran.**
+- Command: `cd q3_v3 && env -u OPENROUTER_API_KEY ../.venv/bin/python
+  evaluate_heldout.py`, at `d2ee1d5`, against manifest `9460ad7`
+  (sha256 `3617d462…`).
+- Exit 0, status ok. HELD_OUT is seed 999, n = 256.
+- The evaluator and the independent per-image recomputation agree to within
+  2.2e-16 for all 16 entries.
+
+| entry | HELD_OUT | 95% interval | validation | PUBLIC |
+|---|---|---|---|---|
+| student | **−0.009691** | [−0.009790, −0.009592] | −0.009805 | −0.009607 |
+| oracle floor (clean render) | −0.009933 | | −0.010049 | −0.009833 |
+| **A_haiku_c4_r3 (selected)** | **−0.011648** | [−0.012034, −0.011261] | −0.012220 | −0.012362 |
+| B_haiku_c8_r3 | −0.012528 | [−0.012944, −0.012111] | −0.013074 | −0.013005 |
+| honest VAE | −0.014221 | [−0.014545, −0.013896] | −0.014322 | −0.014475 |
+| PCA k=6 | −0.019535 | [−0.020240, −0.018829] | −0.019519 | −0.017312 |
+| seed program | −0.027453 | [−0.029478, −0.025428] | −0.027523 | −0.027190 |
+| cached VAE (incumbent) | −0.034619 | [−0.036016, −0.033222] | −0.034895 | −0.005051 |
+| mean | −0.044415 | [−0.046601, −0.042230] | −0.044252 | −0.045404 |
+
+The other 8 champions run from −0.013620 to −0.020423. All 16 entries are in
+`heldout/heldout_report.md`.
+
+- **The student** scores above the held-out oracle floor, as it did on
+  validation and PUBLIC. Its fit absorbs about 6/256 of the noise.
+- **The selected champion** is the best of the 10 loop champions on
+  HELD_OUT, as it was on validation. The champions' HELD_OUT ranking is
+  identical to their validation ranking (Spearman 1.0).
+- **The cached VAE** scores −0.0346 on HELD_OUT against −0.0051 on PUBLIC.
+  This matches the fresh-image diagnostic (−0.0346 / −0.0349) and confirms
+  that the incumbent's PUBLIC number is in-sample.
+- **Arm A vs B on HELD_OUT, DESCRIPTIVE ONLY:**
+  - medians: A −0.018606, B −0.014989;
+  - B − A: median +0.003618, mean +0.001739.
+
+  These match PUBLIC and validation. The Gate A verdict, not distinguishable
+  at n = 5, stays final on PUBLIC.
