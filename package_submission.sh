@@ -199,24 +199,27 @@ for qdir in q*/; do
   [ -d "$qdir" ] || continue
   q="${qdir%/}"
 
+  # Existence checks use `find ... -print -quit` in a command substitution,
+  # not `find | grep -q .`: under pipefail, grep -q exits at the first match,
+  # find dies of SIGPIPE while still listing, and the pipeline reports failure.
   # A report: any document in the question directory that isn't the README.
-  if ! find "$qdir" -maxdepth 2 -type f \
+  if [ -z "$(find "$qdir" -maxdepth 2 -type f \
         \( -name '*.md' -o -name '*.pdf' -o -name '*.html' -o -name '*.ipynb' \
-           -o -name '*.docx' \) ! -name 'README.md' 2>/dev/null | grep -q .; then
+           -o -name '*.docx' \) ! -name 'README.md' -print -quit 2>/dev/null)" ]; then
     warn "$q: no report found (any .md/.pdf/.html/.ipynb/.docx besides README.md counts)"
   fi
 
   case "$q" in
     q1_slimevolley|q2_backprop_neat)
-      if ! find "$qdir" -path '*/runs/*' -name 'fitness_history.csv' 2>/dev/null | grep -q .; then
+      if [ -z "$(find "$qdir" -path '*/runs/*' -name 'fitness_history.csv' -print -quit 2>/dev/null)" ]; then
         warn "$q: no runs/*/fitness_history.csv — no training run recorded"
       fi
       ;;
     q3_*)
-      if ! find "$qdir" -path '*/runs/*' -name 'run_log.jsonl' 2>/dev/null | grep -q .; then
+      if [ -z "$(find "$qdir" -path '*/runs/*' -name 'run_log.jsonl' -print -quit 2>/dev/null)" ]; then
         warn "$q: no runs/*/run_log.jsonl — no loop run recorded"
       fi
-      if ! find "$qdir" -path '*/runs/*' -name 'token_log.jsonl' 2>/dev/null | grep -q .; then
+      if [ -z "$(find "$qdir" -path '*/runs/*' -name 'token_log.jsonl' -print -quit 2>/dev/null)" ]; then
         warn "$q: no runs/*/token_log.jsonl — token accounting is part of the submission"
       fi
       if [ -f "$qdir/student.py" ] \
@@ -226,7 +229,7 @@ for qdir in q*/; do
       ;;
   esac
   if [ "$q" = "q1_slimevolley" ]; then
-    if ! find "$qdir" -path '*/runs/*' -name 'budget_log.jsonl' 2>/dev/null | grep -q .; then
+    if [ -z "$(find "$qdir" -path '*/runs/*' -name 'budget_log.jsonl' -print -quit 2>/dev/null)" ]; then
       warn "$q: no runs/*/budget_log.jsonl — step accounting is part of the submission"
     fi
   fi

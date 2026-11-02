@@ -13,7 +13,12 @@ packaging script and small real Q2 runs:
 
 and packages it three times: normally, with `git bundle` failing (and with
 only `git bundle verify` failing), and with a malformed committed manifest.
-Exits non-zero if any check fails. Touches nothing outside the temp dir.
+
+It also checks the per-question existence checks: the old `find | grep -q .`
+predicate fails falsely under pipefail on a tree with thousands of matching
+Q2 fitness_history.csv files (SIGPIPE), the `find -print -quit` predicate
+does not; end to end, a present artifact gives no warning and a genuinely
+missing one still does.
 """
 
 from __future__ import annotations
@@ -94,6 +99,8 @@ git("init", "-q")
 shutil.copy(HERE.parent / "package_submission.sh", FIX)
 (FIX / "q2_backprop_neat").mkdir()
 (FIX / "q2_backprop_neat" / "report.md").write_text("fixture report\n")
+(FIX / "q3_v3").mkdir()                          # genuinely missing: report and run logs
+(FIX / "q3_v3" / "README.md").write_text("readme is not a report\n")
 for rid in ("T", "M", "U"):
     make_run(rid)
 runs = FIX / "q2_backprop_neat" / "runs"
@@ -124,6 +131,11 @@ def excluded_rows(stage):
 print("verified bundle")
 out, stage, tar = package()
 rows = excluded_rows(stage)
+check("existing artifacts give no warning (q2 report, q2 runs/*/fitness_history.csv)",
+      "q2_backprop_neat: no report" not in out and "q2_backprop_neat: no runs/" not in out)
+check("genuinely missing artifacts still warn (q3 report, run_log, token_log)",
+      all(w in out for w in ("q3_v3: no report found", "q3_v3: no runs/*/run_log.jsonl",
+                             "q3_v3: no runs/*/token_log.jsonl")))
 check("bundle created and verified (no bundle warning)",
       "commits bundled" in out and "bundle verify failed" not in out and "git bundle failed" not in out)
 want = {LOG.format("T", ".gz"): sha(t_log), LOG.format("pilot1_a", ""): sha(runs / "pilot1_a/evaluations.jsonl")}
@@ -191,6 +203,35 @@ check("malformed committed manifest: warned, both pilot logs copied loose",
       "unreadable manifest" in out and LOG.format("pilot1_a", "") in loose
       and LOG.format("pilot1_b", "") in loose
       and not any("manifest" in r[3] for r in excluded_rows(stage)))
+
+# ---------------------------------------------------------------- existence predicates
+print("existence predicate under pipefail")
+bulk = TMP / "bulk" / "q2_backprop_neat"
+for i in range(3000):                        # ~240 kB of find output, beyond a pipe buffer
+    d = bulk / "runs" / f"run_with_a_long_name_to_fill_the_pipe_buffer_{i:05d}"
+    d.mkdir(parents=True)
+    (d / "fitness_history.csv").write_text("x\n")
+OLD = ('set -o pipefail; if ! find "$1" -path "*/runs/*" -name fitness_history.csv 2>/dev/null '
+       '| grep -q .; then echo MISSING; else echo FOUND; fi')
+NEW = ('set -o pipefail; if [ -z "$(find "$1" -path "*/runs/*" -name fitness_history.csv '
+       '-print -quit 2>/dev/null)" ]; then echo MISSING; else echo FOUND; fi')
+
+
+def predicate(script, root, n=5):
+    return [subprocess.run(["bash", "-c", script, "_", str(root)], capture_output=True,
+                           text=True).stdout.strip() for _ in range(n)]
+
+
+old = predicate(OLD, bulk)
+new = predicate(NEW, bulk)
+check("regression: old find | grep -q predicate reports MISSING although 3,000 files exist",
+      "MISSING" in old, f"{old.count('MISSING')}/5 false failures")
+check("find -print -quit predicate reports FOUND on the same tree, every time",
+      new == ["FOUND"] * 5)
+empty = TMP / "empty_q2"
+empty.mkdir()
+check("find -print -quit predicate reports MISSING when the file is absent",
+      predicate(NEW, empty, 1) == ["MISSING"])
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)
