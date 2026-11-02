@@ -12,6 +12,14 @@ the seed-300 validation set only; it never touches HELD_OUT.
 Exit codes: 0 ok; 1 identity/artifact failure or missing runs; 4 plan stop
 (a run cost more than 1.5x its arm's estimate).
 
+Failed runs (Gate A amendment 1). Every attempted run is completed (success
+and audit PASS) or a formal failure (budget_exhausted, no_champion, error,
+audit FAIL / INVALID_CHAMPION). A failure is an outcome of its arm. If any
+run failed, the primary numeric comparison is reported as INCOMPLETE and only
+completion/failure counts and rates are given; completed-only statistics are
+labelled survivor-conditioned secondary; a failed run's last-completed-
+generation best is an exploratory sensitivity value, never a champion.
+
 Identity check. Every formal manifest must agree on every field except
 run_id, run_dir, candidates, command, started_utc, spend_guard, git_dirty
 and git_commit. Further:
@@ -200,7 +208,44 @@ def run_row(d: Path) -> dict:
         row["valid_rate"] = valid / (man["generations"] * man["candidates"])
         final = rl[-1]["best"]
         row["last_improvement_gen"] = next(r["generation"] for r in rl if r["best"] == final)
+    row["completed"] = row["status"] == "success" and rep["verdict"] == "PASS"
+    if not row["completed"]:
+        row["exploratory"] = last_completed_generation(d)
     return row
+
+
+def last_completed_generation(d: Path) -> dict:
+    """Exploratory sensitivity value for a FAILED run (Gate A amendment 1):
+    the earliest best-scoring logged candidate as of the last completed
+    generation, re-scored on PUBLIC only if the static scan is clean. It is
+    never a champion: nothing is written, and it is never used for selection
+    or for any held-out step."""
+    import audit_run
+    from tasks import ellipses
+    p = d / "run_log.jsonl"
+    rl = [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+    if not rl:
+        return {"available": False, "reason": "no completed generation logged"}
+    best, code = float("-inf"), None
+    for r in rl:
+        for c in r["candidates"]:
+            if c["score"] > best:
+                best, code = c["score"], c["code"]
+    out = {"available": False, "last_completed_generation": rl[-1]["generation"],
+           "logged_best": rl[-1]["best"]}
+    if code is None or best != rl[-1]["best"]:
+        out["reason"] = "logged best does not match the logged candidates"
+        return out
+    violations = audit_run.static_scan(code)
+    if violations:
+        out.update(reason="static scan flagged the candidate; not executed", static=violations)
+        return out
+    rescore = ellipses.evaluate(audit_run._compile(code))
+    out.update(available=rescore == best, public_rescore=rescore,
+               is_seed=code == rl[0]["candidates"][0]["code"])
+    if rescore != best:
+        out["reason"] = "re-score differs from the logged score"
+    return out
 
 
 def check_run(d: Path) -> int:
@@ -241,47 +286,110 @@ def analyze(runs_dir: Path, expect: dict, allow_partial: bool) -> dict:
     if fails:
         raise AnalysisError("identity check failed:\n  " + "\n  ".join(fails))
     rows = [run_row(found[key]) for key in sorted(found, key=lambda t: (t[1], t[0]))]
-    scores = {arm: [r["public_score"] for r in rows if r["run_id"].startswith(arm + "_")
-                    and r["audit_verdict"] == "PASS"] for arm in ARMS}
-    vals = {arm: [r["validation_score"] for r in rows if r["run_id"].startswith(arm + "_")
-                  and r["audit_verdict"] == "PASS"] for arm in ARMS}
+
+    def arm_rows(arm):
+        return [r for r in rows if r["run_id"].startswith(arm + "_")]
+
+    completion = {}
+    for arm in ARMS:
+        rs = arm_rows(arm)
+        done = [r for r in rs if r["completed"]]
+        failed = [r for r in rs if not r["completed"]]
+        completion[arm] = {
+            "planned": len(PAIRS), "attempted": len(rs), "completed": len(done),
+            "failed": len(failed), "not_run": len(PAIRS) - len(rs),
+            "completion_rate_of_attempted": len(done) / len(rs) if rs else None,
+            "failure_rate_of_attempted": len(failed) / len(rs) if rs else None,
+            "failures": [{"run_id": r["run_id"], "status": r["status"],
+                          "audit_verdict": r["audit_verdict"]} for r in failed]}
+    any_failed = any(c["failed"] for c in completion.values())
+    status = "incomplete" if any_failed else ("pending" if missing else "complete")
+    surv = {arm: [r["public_score"] for r in arm_rows(arm) if r["completed"]] for arm in ARMS}
+    surv_val = {arm: [r["validation_score"] for r in arm_rows(arm) if r["completed"]] for arm in ARMS}
+    primary = {"status": status, "planned_runs": 2 * len(PAIRS), "present_runs": len(rows),
+               "note": {"complete": "all planned runs present and completed",
+                        "incomplete": "at least one formal failure: the planned primary numeric "
+                                      "comparison is not computed; see completion",
+                        "pending": "planned runs still missing (interim); no failure so far"}[status]}
+    if status == "complete":
+        primary["stats"] = compare(surv["A"], surv["B"])
+    expl = {arm: [r["public_score"] if r["completed"] else r["exploratory"].get("public_rescore")
+                  for r in arm_rows(arm)
+                  if r["completed"] or r["exploratory"].get("available")] for arm in ARMS}
+    expl_dropped = [r["run_id"] for r in rows
+                    if not r["completed"] and not r["exploratory"].get("available")]
     return {"runs_dir": str(runs_dir), "expect": expect, "missing": missing,
-            "unrecognised_formal_like": other, "rows": rows,
-            "excluded": [{"run_id": r["run_id"], "status": r["status"],
-                          "audit_verdict": r["audit_verdict"]}
-                         for r in rows if r["audit_verdict"] != "PASS"],
-            "public": compare(scores["A"], scores["B"]),
-            "validation_secondary": compare(vals["A"], vals["B"]),
+            "unrecognised_formal_like": other, "rows": rows, "completion": completion,
+            "primary": primary,
+            "survivor_conditioned_secondary": {
+                "label": "SURVIVOR-CONDITIONED SECONDARY: completed runs only",
+                "public": compare(surv["A"], surv["B"]),
+                "validation": compare(surv_val["A"], surv_val["B"])},
+            "exploratory_sensitivity": {
+                "label": "EXPLORATORY: failed runs contribute their last-completed-generation "
+                         "best (re-scored); NOT champions",
+                "applies": any_failed, "public": compare(expl["A"], expl["B"]),
+                "failed_runs_without_a_value": expl_dropped},
             "est_usd_total": sum(r.get("est_usd", 0.0) for r in rows)}
+
+
+def _stats_lines(c: dict) -> list[str]:
+    L = []
+    for arm in ARMS:
+        L.append(f"- {arm}: " + ", ".join(f"{k} {v:+.6f}" if isinstance(v, float) else f"{k} {v}"
+                                          for k, v in c[arm].items()))
+    if "effect_B_minus_A" in c:
+        L.append(f"- effect B−A: median {c['effect_B_minus_A']['median']:+.6f}, "
+                 f"mean {c['effect_B_minus_A']['mean']:+.6f}")
+    if "permutation" in c:
+        L.append(f"- permutation (mean diff): p = {c['permutation']['p_two_sided']:.4f} over "
+                 f"{c['permutation']['n_relabellings']} relabellings")
+        L.append(f"- bootstrap 95% CI, median diff: [{c['bootstrap']['ci95'][0]:+.6f}, "
+                 f"{c['bootstrap']['ci95'][1]:+.6f}]")
+    else:
+        L.append(f"- {c.get('inference', '')}")
+    return L
 
 
 def summary(res: dict) -> str:
     L = ["# Gate A analysis: Haiku 4 vs 8 candidates", "",
-         f"runs dir `{res['runs_dir']}`; missing: {res['missing'] or 'none'}; "
-         f"excluded from statistics: {res['excluded'] or 'none'}", "",
-         "| run | status | audit | PUBLIC | validation | est $ | valid rate | last impr. gen | seed champ |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         f"runs dir `{res['runs_dir']}`; not yet run: {res['missing'] or 'none'}", "",
+         "| run | status | audit | completed | PUBLIC | validation | est $ | valid rate | "
+         "last impr. gen | seed champ |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for r in res["rows"]:
         f = lambda k, fmt: format(r[k], fmt) if k in r else "–"  # noqa: E731
-        L.append(f"| {r['run_id']} | {r['status']} | {r['audit_verdict']} | {f('public_score', '+.6f')} | "
-                 f"{f('validation_score', '+.6f')} | {f('est_usd', '.4f')} | {f('valid_rate', '.2f')} | "
-                 f"{f('last_improvement_gen', 'd')} | {r.get('champion_is_seed', '–')} |")
-    for label in ("public", "validation_secondary"):
-        c = res[label]
-        L += ["", f"## {label}", ""]
-        for arm in ARMS:
-            L.append(f"- {arm}: " + ", ".join(f"{k} {v:+.6f}" if isinstance(v, float) else f"{k} {v}"
-                                              for k, v in c[arm].items()))
-        if "effect_B_minus_A" in c:
-            L.append(f"- effect B−A: median {c['effect_B_minus_A']['median']:+.6f}, "
-                     f"mean {c['effect_B_minus_A']['mean']:+.6f}")
-        if "permutation" in c:
-            L.append(f"- permutation (mean diff): p = {c['permutation']['p_two_sided']:.4f} over "
-                     f"{c['permutation']['n_relabellings']} relabellings")
-            L.append(f"- bootstrap 95% CI, median diff: [{c['bootstrap']['ci95'][0]:+.6f}, "
-                     f"{c['bootstrap']['ci95'][1]:+.6f}]")
-        else:
-            L.append(f"- {c.get('inference', '')}")
+        L.append(f"| {r['run_id']} | {r['status']} | {r['audit_verdict']} | {r['completed']} | "
+                 f"{f('public_score', '+.6f')} | {f('validation_score', '+.6f')} | {f('est_usd', '.4f')} | "
+                 f"{f('valid_rate', '.2f')} | {f('last_improvement_gen', 'd')} | "
+                 f"{r.get('champion_is_seed', '–')} |")
+    L += ["", "## Completion (formal failures are outcomes of their arm)", ""]
+    for arm, c in res["completion"].items():
+        rate = lambda v: "–" if v is None else f"{v:.2f}"  # noqa: E731
+        L.append(f"- {arm}: planned {c['planned']}, attempted {c['attempted']}, completed "
+                 f"{c['completed']}, failed {c['failed']}, not run {c['not_run']}; completion rate "
+                 f"{rate(c['completion_rate_of_attempted'])}, failure rate "
+                 f"{rate(c['failure_rate_of_attempted'])}"
+                 + (f"; failures: {c['failures']}" if c["failures"] else ""))
+    pr = res["primary"]
+    L += ["", f"## Primary (planned numeric comparison): {pr['status'].upper()}", "",
+          f"- {pr['note']} ({pr['present_runs']} of {pr['planned_runs']} planned runs present)"]
+    if "stats" in pr:
+        L += _stats_lines(pr["stats"])
+    sc = res["survivor_conditioned_secondary"]
+    L += ["", f"## {sc['label']}", "", "PUBLIC:"] + _stats_lines(sc["public"])
+    L += ["", "fresh validation (seed 300):"] + _stats_lines(sc["validation"])
+    ex = res["exploratory_sensitivity"]
+    L += ["", f"## {ex['label']}", ""]
+    if not ex["applies"]:
+        L.append("- not applicable: no formal failure")
+    else:
+        for r in res["rows"]:
+            if not r["completed"]:
+                L.append(f"- {r['run_id']}: {r['exploratory']}")
+        L += _stats_lines(ex["public"])
+        if ex["failed_runs_without_a_value"]:
+            L.append(f"- failed runs with no usable value: {ex['failed_runs_without_a_value']}")
     L += ["", f"estimated cost of these runs: ${res['est_usd_total']:.4f} (settled cost unknown)"]
     return "\n".join(L) + "\n"
 

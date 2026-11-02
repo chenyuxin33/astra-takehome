@@ -161,12 +161,16 @@ def test_script(tmp: Path):
     normalize_dirty(runs)
     res = AB.analyze(runs, MOCK_EXPECT, allow_partial=True)
     check("identity check passes: arms differ only in candidates (and allowed metadata)",
-          res["rows"] and not res["excluded"])
+          res["rows"] and all(r["completed"] for r in res["rows"]))
+    check("interim with no failure: primary PENDING, no primary numbers",
+          res["primary"]["status"] == "pending" and "stats" not in res["primary"], res["primary"])
     pub = [row["public_score"] for row in res["rows"]]
     audit_scores = [json.loads(p.read_text())["champion_score_public"] for p in audits]
     check("statistics use the audit re-scores", sorted(pub) == sorted(audit_scores), (pub, audit_scores))
-    check("mock arms identical -> effect 0, p = 1",
-          res["public"]["effect_B_minus_A"]["mean"] == 0.0 and res["public"]["permutation"]["p_two_sided"] == 1.0)
+    sc = res["survivor_conditioned_secondary"]
+    check("mock arms identical -> effect 0, p = 1 (survivor-conditioned secondary, labelled)",
+          sc["public"]["effect_B_minus_A"]["mean"] == 0.0 and sc["public"]["permutation"]["p_two_sided"] == 1.0
+          and sc["label"].startswith("SURVIVOR-CONDITIONED"))
     try:
         AB.analyze(runs, MOCK_EXPECT, allow_partial=False)
         full_refused = False
@@ -274,7 +278,7 @@ def test_identity_and_cost(tmp: Path, runs: Path):
     ok_dirty = tampered("A_haiku_c4_r2", lambda m: m["git_dirty"].append("?? q3_v3/runs/B_haiku_c8_r1/"))
     check("untracked run output in git_dirty is allowed", ok_dirty == [], ok_dirty)
 
-    print("excluded runs and plan-stop cost check")
+    print("formal failures (amendment 1) and plan-stop cost check")
     ex = tmp / "excl"
     shutil.copytree(base, ex)
     res_p = ex / "A_haiku_c4_r2" / "result.json"
@@ -283,9 +287,46 @@ def test_identity_and_cost(tmp: Path, runs: Path):
     res_p.write_text(json.dumps(r))
     (ex / "A_haiku_c4_r2" / "best.py").unlink()
     res = AB.analyze(ex, MOCK_EXPECT, allow_partial=True)
-    check("a failed run is listed as excluded and left out of the statistics",
-          [e["run_id"] for e in res["excluded"]] == ["A_haiku_c4_r2"] and res["public"]["A"]["n"] == 1
-          and res["public"]["B"]["n"] == 2 and "permutation" not in res["public"], res["excluded"])
+    c = res["completion"]["A"]
+    check("an errored run is a formal failure of arm A: primary INCOMPLETE, no primary numbers",
+          res["primary"]["status"] == "incomplete" and "stats" not in res["primary"]
+          and c["attempted"] == 2 and c["completed"] == 1 and c["failed"] == 1
+          and c["failure_rate_of_attempted"] == 0.5 and c["failures"][0]["status"] == "error", c)
+    sc = res["survivor_conditioned_secondary"]["public"]
+    check("survivor-conditioned secondary uses completed runs only (A n=1, B n=2)",
+          sc["A"]["n"] == 1 and sc["B"]["n"] == 2 and "permutation" not in sc)
+    ex_row = next(r for r in res["rows"] if r["run_id"] == "A_haiku_c4_r2")
+    rl = [json.loads(x) for x in (ex / "A_haiku_c4_r2" / "run_log.jsonl").read_text().splitlines()]
+    check("exploratory value = last completed generation's logged best, re-scored",
+          ex_row["exploratory"]["available"] and ex_row["exploratory"]["public_rescore"] == rl[-1]["best"],
+          ex_row["exploratory"])
+    check("exploratory statistics include it (A n=2) and are labelled EXPLORATORY",
+          res["exploratory_sensitivity"]["public"]["A"]["n"] == 2
+          and res["exploratory_sensitivity"]["label"].startswith("EXPLORATORY"))
+    check("no best.py is ever written for the failed run", not (ex / "A_haiku_c4_r2" / "best.py").exists())
+
+    inv = tmp / "invalid"
+    shutil.copytree(base, inv)
+    d = inv / "B_haiku_c8_r2"
+    lines = [json.loads(x) for x in (d / "run_log.jsonl").read_text().splitlines()]
+    best, where = float("-inf"), None
+    for li, rr in enumerate(lines):
+        for ci, cc in enumerate(rr["candidates"]):
+            if cc["score"] > best:
+                best, where = cc["score"], (li, ci)
+    li, ci = where
+    lines[li]["candidates"][ci]["code"] = "import os\n" + lines[li]["candidates"][ci]["code"]
+    (d / "run_log.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
+    (d / "best.py").write_text(lines[li]["candidates"][ci]["code"] + "\n")
+    res = AB.analyze(inv, MOCK_EXPECT, allow_partial=True)
+    row = next(r for r in res["rows"] if r["run_id"] == "B_haiku_c8_r2")
+    check("an INVALID_CHAMPION run is a formal failure (primary INCOMPLETE)",
+          row["audit_verdict"] == "INVALID_CHAMPION" and not row["completed"]
+          and res["primary"]["status"] == "incomplete", row["audit_verdict"])
+    check("its rule-breaking candidate is never executed for the exploratory value",
+          not row["exploratory"]["available"] and "static" in row["exploratory"]
+          and res["exploratory_sensitivity"]["failed_runs_without_a_value"] == ["B_haiku_c8_r2"],
+          row["exploratory"])
 
     def cost_dir(name, arm_cands, tin, tout):
         d = tmp / "cost" / name
@@ -305,21 +346,69 @@ def test_identity_and_cost(tmp: Path, runs: Path):
     check("a run whose manifest has the wrong candidate count fails the check", run(wrong).returncode == 1)
 
 
+def test_budget_exhaustion_and_complete(tmp: Path):
+    print("a real budget-exhausted B run (shipped 500K cap) under amendment 1")
+    env = mock_env(tmp, "cap_runs")
+    env["Q3_GENERATIONS"] = "50"          # mock: 4 candidates finish (~278K), 8 exhaust after 361 calls
+    r = sh(["1", "1"], env)
+    runs = tmp / "cap_runs"
+    b1 = runs / "B_haiku_c8_r1"
+    res_b = json.loads((b1 / "result.json").read_text())
+    check("A1 completes; B1 exhausts the shipped cap; script stops with exit 5",
+          r.returncode == 5 and (runs / "A_haiku_c4_r1" / "best.py").exists()
+          and res_b["status"] == "budget_exhausted" and not (b1 / "best.py").exists(), r.stdout[-300:])
+    normalize_dirty(runs)
+    before = snapshot(runs)
+    expect = dict(MOCK_EXPECT, generations=50)
+    res = AB.analyze(runs, expect, allow_partial=True)
+    c = res["completion"]["B"]
+    check("primary INCOMPLETE; no primary numbers computed",
+          res["primary"]["status"] == "incomplete" and "stats" not in res["primary"])
+    check("completion reported: B attempted 1, completed 0, failed 1 (budget_exhausted), rate 1.0; A 1/1",
+          c["attempted"] == 1 and c["completed"] == 0 and c["failure_rate_of_attempted"] == 1.0
+          and c["failures"][0]["status"] == "budget_exhausted"
+          and res["completion"]["A"]["completion_rate_of_attempted"] == 1.0, res["completion"])
+    sc = res["survivor_conditioned_secondary"]["public"]
+    check("survivor-conditioned secondary: A n=1, B n=0", sc["A"]["n"] == 1 and sc["B"]["n"] == 0)
+    rl = [json.loads(x) for x in (b1 / "run_log.jsonl").read_text().splitlines()]
+    ex = next(r for r in res["rows"] if r["run_id"] == "B_haiku_c8_r1")["exploratory"]
+    check("exploratory value from B1's last completed generation (re-scored == logged)",
+          ex["available"] and ex["last_completed_generation"] == rl[-1]["generation"]
+          and ex["public_rescore"] == rl[-1]["best"] and rl[-1]["generation"] < 49, ex)
+    check("analysis leaves the run directories byte-identical (no champion written)",
+          snapshot(runs) == before)
+    text = AB.summary(res)
+    check("summary labels: INCOMPLETE, SURVIVOR-CONDITIONED SECONDARY, EXPLORATORY ... NOT champions",
+          "INCOMPLETE" in text and "SURVIVOR-CONDITIONED SECONDARY" in text and "NOT champions" in text)
+
+    print("a complete 5-pair mock experiment")
+    full = tmp / "full_runs"
+    r = sh(["1", "5"], mock_env(tmp, "full_runs"))
+    check("pairs 1..5 complete (exit 0, 10 runs)", r.returncode == 0 and len(list(full.iterdir())) == 10,
+          r.stdout[-300:])
+    normalize_dirty(full)
+    res = AB.analyze(full, MOCK_EXPECT, allow_partial=False)
+    check("primary COMPLETE with statistics; equals the survivor-conditioned numbers when nothing failed",
+          res["primary"]["status"] == "complete" and res["primary"]["stats"]["A"]["n"] == 5
+          and res["primary"]["stats"] == res["survivor_conditioned_secondary"]["public"]
+          and not res["exploratory_sensitivity"]["applies"])
+
+
 def main() -> int:
+    real_before = sorted(p.name for p in (HERE / "runs").iterdir())
     test_statistics()
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         runs = test_script(tmp)
         test_guards(tmp)
         test_identity_and_cost(tmp, runs)
+        test_budget_exhaustion_and_complete(tmp)
         kept = sorted(p.name for p in runs.iterdir())
         check("every run directory the tests created is still there",
               kept == ["A_haiku_c4_r1", "A_haiku_c4_r2", "A_haiku_c4_r3",
                        "B_haiku_c8_r1", "B_haiku_c8_r2", "B_haiku_c8_r3"], kept)
     real = sorted(p.name for p in (HERE / "runs").iterdir())
-    check("repository runs/ unchanged by the tests",
-          real == ["mock_preflight_01", "smoke_haiku_g1c1", "smoke_haiku_g1c1_r2",
-                   "smoke_haiku_g1c1_r3", "smoke_sonnet5_g1c1"], real)
+    check("repository runs/ unchanged by the tests", real == real_before, real)
     bad = [n for n, ok in RESULTS if not ok]
     print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} checks passed")
     for n in bad:
