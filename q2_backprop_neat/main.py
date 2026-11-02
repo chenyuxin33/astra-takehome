@@ -3,6 +3,7 @@
     python main.py --dataset spiral --inherit lamarck --steps 10 --refine-fraction 1.0
     python main.py --dataset spiral --inherit baldwin --steps 50 --refine-fraction 0.2
     python main.py --dataset spiral --inherit none --steps 0 --generations 30   # plain NEAT
+    python main.py --dataset spiral --inherit shuffled --steps 200 --refine-fraction 0.05
 
 You have a fixed budget of gradient steps per run (see budget.py). Generations
 are DERIVED from your allocation so every run costs the same total compute:
@@ -26,6 +27,10 @@ Ranking rules (fixed; test_q2.py checks each one):
 --inherit says what happens to refined weights:
     lamarck   written back into the genome, so offspring inherit them
     baldwin   discarded; only the fitness they earned is kept
+    shuffled  the A2 alignment control: fitness is earned with the refined
+              weights exactly as under lamarck, but what is written back is
+              a derangement of them within the weight group and within the
+              bias group (shuffle.py); unrefined genomes are left as they are
     none      no refinement at all (plain NEAT; requires --steps 0)
 
 Every evaluation is frozen as an immutable snapshot (genotype as inherited,
@@ -83,6 +88,7 @@ from champion_io import genome_hash, theta_hash, write_champion  # noqa: E402
 from datasets import DATASETS  # noqa: E402
 from network import GenomeNetwork, complexity  # noqa: E402
 from refine import loss, param_bounds, refine  # noqa: E402
+from shuffle import ShuffleFailure, shuffle_violation, shuffled_writeback  # noqa: E402
 from speciation import (LoggedSpeciesSet, SpeciationFailure, SpeciesSafety,  # noqa: E402
                         configure, safe_limit)
 from splits import fit_val, split_info  # noqa: E402
@@ -128,14 +134,33 @@ def apply_inheritance(strategy: str, net: GenomeNetwork, genome) -> None:
         net.write_back(genome)
 
 
+def shuffled_inheritance(net: GenomeNetwork, genome, key, X, y):
+    """--inherit shuffled, for a refined genome (net holds theta_used): write a
+    within-group derangement of theta_used into the genome. Returns
+    (theta written, shuffle record, fit accuracy of the theta written)."""
+    theta_used = net.get_params()
+    try:
+        theta_inh, info = shuffled_writeback(theta_used, len(net.weights), key)
+    except ShuffleFailure as e:
+        raise RunFailure(6, f"shuffled: genome {genome.key}: {e}") from e
+    why = shuffle_violation(theta_used, theta_inh, info)
+    if why:
+        raise RunFailure(6, f"shuffled: genome {genome.key}: {why}")
+    inh = copy.copy(net)                 # set_params replaces the arrays; net keeps theta_used
+    inh.set_params(theta_inh)
+    inh.write_back(genome)
+    return theta_inh, info, inh.accuracy(X, y)
+
+
 def check_inheritance(strategy, genome, config, hash_pre, theta_pre, theta_used) -> str:
     """The semantic invariant, checked on every evaluation. Returns the
-    post-evaluation theta hash."""
+    post-evaluation theta hash. For shuffled, theta_used is the theta that
+    was written back (the shuffled one for a refined genome)."""
     post = GenomeNetwork(genome, config).get_params()
-    if strategy == "lamarck":
+    if strategy in ("lamarck", "shuffled"):
         if not np.array_equal(post, theta_used):
-            raise RunFailure(6, f"lamarck: genome {genome.key} params after evaluation "
-                                f"!= refined theta")
+            raise RunFailure(6, f"{strategy}: genome {genome.key} params after evaluation "
+                                f"!= the {'refined' if strategy == 'lamarck' else 'shuffled'} theta")
     else:
         if genome_hash(genome) != hash_pre or not np.array_equal(post, theta_pre):
             raise RunFailure(6, f"{strategy}: genome {genome.key} changed during evaluation")
@@ -147,12 +172,13 @@ class Evolution:
 
     def __init__(self, config, X_fit, y_fit, *, strategy, steps, quota, budget,
                  lam=0.0, lr=0.05, max_conns=None, hall_size=10,
-                 log_fh=None, keep_all=False):
+                 log_fh=None, keep_all=False, run_seed=0):
         self.config, self.X, self.y = config, X_fit, y_fit
         self.strategy, self.steps, self.quota = strategy, steps, quota
         self.budget, self.lam, self.lr = budget, lam, lr
         self.max_conns, self.hall_size = max_conns, hall_size
         self.log_fh, self.keep_all = log_fh, keep_all
+        self.run_seed = run_seed
         self.generation = 0
         self.history: list[dict] = []
         self.hall: list[EvalSnapshot] = []
@@ -205,9 +231,15 @@ class Evolution:
             net.set_params(theta_used)
             acc_post = net.accuracy(self.X, self.y)
             loss_post = loss(net, theta_used, self.X, self.y)
-            apply_inheritance(self.strategy, net, genome)
+            written, shuffle, acc_inh = theta_used, None, None
+            if self.strategy == "shuffled":
+                if steps:
+                    written, shuffle, acc_inh = shuffled_inheritance(
+                        net, genome, (self.run_seed, self.generation, r["gid"]), self.X, self.y)
+            else:
+                apply_inheritance(self.strategy, net, genome)
             post_hash = check_inheritance(self.strategy, genome, config, r["hash_pre"],
-                                          r["theta_pre"], theta_used)
+                                          r["theta_pre"], written)
             penalty = self.lam * r["conns"]
             genome.fitness = acc_post - penalty
             snap = EvalSnapshot(
@@ -221,7 +253,7 @@ class Evolution:
             self._keep(snap)
             self.logged_steps += steps
             if self.log_fh is not None:
-                self.log_fh.write(json.dumps({
+                line = {
                     "generation": self.generation, "genome_id": r["gid"],
                     "refined": steps > 0, "steps": steps,
                     "genotype_hash_pre": r["hash_pre"],
@@ -231,7 +263,12 @@ class Evolution:
                     "output_activation": genome.nodes[gc.output_keys[0]].activation,
                     "fit_acc_pre": r["acc_pre"], "fit_acc_post": acc_post,
                     "fit_loss_pre": r["loss_pre"], "fit_loss_post": loss_post,
-                    "penalty": penalty, "fitness": genome.fitness}) + "\n")
+                    "penalty": penalty, "fitness": genome.fitness}
+                if self.strategy == "shuffled":          # absent from lamarck / baldwin logs
+                    line.update(theta_inherited=theta_hash(written), shuffle=shuffle,
+                                theta_used_values=theta_used.tolist() if steps else None,
+                                fit_acc_inherited=acc_inh)
+                self.log_fh.write(json.dumps(line) + "\n")
 
         fits = [g.fitness for _, g in genomes]
         best = max(rows, key=lambda r: r["genome"].fitness)
@@ -295,7 +332,7 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", choices=DATASETS, default="spiral")
-    ap.add_argument("--inherit", choices=("none", "lamarck", "baldwin"), required=True)
+    ap.add_argument("--inherit", choices=("none", "lamarck", "baldwin", "shuffled"), required=True)
     ap.add_argument("--steps", type=int, default=10,
                     help="gradient steps per refined genome")
     ap.add_argument("--refine-fraction", type=float, default=1.0,
@@ -377,7 +414,7 @@ def main(argv=None) -> int:
         evo = Evolution(config, X_fit, y_fit, strategy=args.inherit, steps=args.steps,
                         quota=quota, budget=budget, lam=args.lam, lr=args.lr,
                         max_conns=args.max_conns, hall_size=args.hall_size,
-                        log_fh=log_fh)
+                        log_fh=log_fh, run_seed=args.seed)
         evo.planned = planned
         try:
             pop = neat.Population(config, seed=args.seed)

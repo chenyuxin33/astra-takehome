@@ -860,5 +860,352 @@ for rd_ in (rd_s, rd_a):
     check(f"rerun rebuilt from {rd_.name}'s args.json + neat_config.ini is byte-identical",
           code == 0 and len(same) == 4, f"{len(same)}/4 files")
 
+# --------------------------------------------------------------------------
+section("A2 — shuffled Lamarckian control (--inherit shuffled)")
+import shuffle as SH  # noqa: E402
+
+A2 = ["--steps", "200", "--refine-fraction", "0.05", "--lr", "0.1", "--seed", "900"]
+SKIP = {"run_meta.json"}                 # commit and dirty state differ by construction
+
+
+def same_artifacts(d1, d2, drop_args=("runs_dir",)):
+    """Names of differing files (args.json compared without drop_args)."""
+    names = sorted({f.name for f in d1.iterdir()} | {f.name for f in d2.iterdir()})
+    diff = []
+    for n in names:
+        if n in SKIP:
+            continue
+        if not ((d1 / n).exists() and (d2 / n).exists()):
+            diff.append(n)
+        elif n == "args.json":
+            a1, a2 = (json.loads((d / n).read_text()) for d in (d1, d2))
+            if {k: v for k, v in a1.items() if k not in drop_args} != \
+                    {k: v for k, v in a2.items() if k not in drop_args}:
+                diff.append(n)
+        elif (d1 / n).read_bytes() != (d2 / n).read_bytes():
+            diff.append(n)
+    return diff
+
+
+# existing lamarck / baldwin behaviour is unchanged: committed formal runs reproduce
+for rid in ("a1_a200x05_lamarck_xor_s0", "a1_a200x05_baldwin_spiral_s0"):
+    ref = HERE / "runs" / rid
+    a = json.loads((ref / "args.json").read_text())
+    code, rd = run("--dataset", a["dataset"], "--inherit", a["inherit"], "--steps", str(a["steps"]),
+                   "--refine-fraction", str(a["refine_fraction"]), "--lr", str(a["lr"]),
+                   "--seed", str(a["seed"]), "--speciation", a["speciation"], "--run-id", rid)
+    diff = same_artifacts(ref, rd)
+    check(f"committed {rid} rerun with this code: every artifact byte-identical (run_meta aside)",
+          code == 0 and not diff, f"differs: {diff}" if diff else
+          f"{len(list(ref.iterdir())) - 1} files")
+
+# and static lamarck / baldwin match the pre-A2 code (200f65e) byte for byte
+old_code = TMP / "code_200f65e"
+old_code.mkdir()
+for f in subprocess.run(["git", "ls-tree", "--name-only", "200f65e", "--", "."], cwd=HERE,
+                        capture_output=True, text=True, check=True).stdout.split():
+    name = Path(f).name
+    if name.endswith(".py") or name == "neat_config.ini":
+        (old_code / name).write_bytes(subprocess.run(
+            ["git", "show", f"200f65e:q2_backprop_neat/{name}"], cwd=HERE,
+            capture_output=True, check=True).stdout)
+for strat in ("lamarck", "baldwin"):
+    argv = ["--dataset", "spiral", "--inherit", strat, *A2, "--budget", "6000",
+            "--speciation", "static", "--config", str(CONFIG)]
+    subprocess.run([sys.executable, "main.py", *argv, "--quiet", "--runs-dir", str(TMP / "old_runs"),
+                    "--run-id", f"st_{strat}"], cwd=old_code, capture_output=True, check=True)
+    code, rd = run(*argv, "--run-id", f"st_{strat}")
+    diff = same_artifacts(TMP / "old_runs" / f"st_{strat}", rd)
+    check(f"static {strat}: pre-A2 code and this code give byte-identical artifacts",
+          code == 0 and not diff, f"differs: {diff}" if diff else "")
+
+# the six A2 arms share generation 0; shuffled scores exactly as lamarck
+arms = {}
+for reg in ("adaptive", "static"):
+    for strat in ("lamarck", "baldwin", "shuffled"):
+        code, rd = run("--dataset", "xor", "--inherit", strat, *A2, "--budget", "6000",
+                       "--speciation", reg, "--run-id", f"arm_{reg}_{strat}")
+        arms[(reg, strat)] = (code, rd)
+check("small runs of all six A2 arms exit 0", all(c == 0 for c, _ in arms.values()),
+      str({k: c for k, (c, _) in arms.items()}))
+GEN0 = ("generation", "genome_id", "refined", "steps", "genotype_hash_pre", "theta_pre", "theta_used",
+        "conns", "nodes", "output_activation", "fit_acc_pre", "fit_acc_post", "fit_loss_pre",
+        "fit_loss_post", "penalty", "fitness")
+gen0 = {k: [tuple(l[f] for f in GEN0) for l in lines(rd) if l["generation"] == 0]
+        for k, (_, rd) in arms.items()}
+check("generation 0 (population, refinement choice, theta used, fitness) identical in all six arms",
+      len(gen0[("adaptive", "lamarck")]) == 100 and len(set(map(tuple, gen0.values()))) == 1)
+ev_s = lines(arms[("adaptive", "shuffled")][1])
+ev_l2 = lines(arms[("adaptive", "lamarck")][1])
+g0s, g0l = ([l for l in e if l["generation"] == 0] for e in (ev_s, ev_l2))
+check("shuffled: fitness == lamarck's unshuffled refined fitness; only the write-back differs",
+      all(a["fitness"] == b["fitness"] and a["theta_used"] == b["theta_used"] for a, b in zip(g0s, g0l))
+      and all((a["theta_post"] != b["theta_post"]) == (a["refined"] and a["shuffle"]["values_changed"] > 0)
+              for a, b in zip(g0s, g0l)),
+      f"{sum(a['refined'] for a in g0s)} refined at generation 0")
+check("lamarck / baldwin logs carry no shuffle fields; shuffled logs carry them on every line",
+      not any("shuffle" in l for l in ev_l2 + lines(arms[("adaptive", "baldwin")][1]))
+      and all({"shuffle", "theta_inherited", "theta_used_values", "fit_acc_inherited"} <= set(l)
+              for l in ev_s))
+
+# the write-back is the specified derangement, recomputed gene by gene
+cfg_s = make_config(CONFIG)
+SP.configure(cfg_s, "adaptive", run_seed=900)
+pop_s = neat.Population(cfg_s, seed=900)
+log = io.StringIO()
+e_s = M.Evolution(cfg_s, X_fit, y_fit, strategy="shuffled", steps=200, quota=5,
+                  budget=StepBudget(10**6), lr=0.1, keep_all=True, log_fh=log, run_seed=900)
+e_s.evaluate(list(pop_s.population.items()), cfg_s)
+recs = {l["genome_id"]: l for l in map(json.loads, log.getvalue().splitlines())}
+snaps = {s.genome_id: s for s in e_s.snapshots}
+bad, n_ref = [], 0
+for gid, s in snaps.items():
+    g, rec = pop_s.population[gid], recs[gid]
+    if not rec["refined"]:
+        if M.genome_hash(g) != s.genotype_hash:
+            bad.append((gid, "unrefined genome changed"))
+        continue
+    n_ref += 1
+    net0 = GenomeNetwork(s.genotype, cfg_s)
+    used, k = s.theta_used, len(net0.weights)
+    pw, pb = rec["shuffle"]["perm_weights"], rec["shuffle"]["perm_biases"]
+    for i, key in enumerate(net0.conns):
+        if g.connections[key].weight != used[pw[i]]:
+            bad.append((gid, "weight", key))
+    for j, n in enumerate(net0.node_keys):
+        if g.nodes[n].bias != used[k + pb[j]]:
+            bad.append((gid, "bias", n))
+    for key, c in s.genotype.connections.items():          # outside theta: untouched
+        if not c.enabled and g.connections[key].weight != c.weight:
+            bad.append((gid, "disabled weight", key))
+        if g.connections[key].enabled != c.enabled:
+            bad.append((gid, "enabled", key))
+    for n, ng in s.genotype.nodes.items():
+        h = g.nodes[n]
+        if (h.response, h.time_constant, h.activation, h.aggregation) != \
+                (ng.response, ng.time_constant, ng.activation, ng.aggregation) or h.response != 1.0:
+            bad.append((gid, "node attribute", n))
+        if n not in net0.node_keys and h.bias != ng.bias:
+            bad.append((gid, "unrefined bias", n))
+    if rec["theta_used_values"] != list(map(float, used)):
+        bad.append((gid, "logged theta_used_values"))
+check("inherited genes == theta_used under the logged permutations, gene by gene; everything "
+      "outside theta (disabled weights, unused biases, response, time constant, activation, "
+      "enabled) untouched; unrefined genomes unchanged", n_ref == 5 and not bad,
+      f"{n_ref} refined, problems {bad[:3]}")
+
+# group semantics on synthetic vectors
+ok_ms, ok_sep = True, True
+for k_, m_ in ((2, 1), (5, 3), (9, 6), (3, 0), (0, 4)):
+    th = np.r_[np.arange(1.0, k_ + 1), -np.arange(1.0, m_ + 1)]
+    for gid in range(200):
+        inh, info = SH.shuffled_writeback(th, k_, (900, 3, gid))
+        ok_ms &= np.array_equal(np.sort(inh[:k_]), np.sort(th[:k_])) and \
+            np.array_equal(np.sort(inh[k_:]), np.sort(th[k_:]))
+        ok_sep &= bool(np.all(inh[:k_] > 0) and np.all(inh[k_:] < 0))
+        ok_sep &= SH.shuffle_violation(th, inh, info) is None
+check("parameter multiset preserved within each group; nothing moves between weights and biases",
+      ok_ms and ok_sep, "5 group shapes x 200 keys")
+rng_ = np.random.default_rng(1)
+fixed, perm_ok = 0, True
+for n in range(2, 13):
+    for _ in range(1000):
+        p = SH.derangement(n, rng_)
+        fixed += int(np.sum(p == np.arange(n)))
+        perm_ok &= sorted(p.tolist()) == list(range(n))
+seen3 = {tuple(SH.derangement(3, rng_)) for _ in range(200)}
+check("derangements: no fixed point for n = 2..12 (11,000 draws); n = 2 is the swap; both "
+      "derangements of 3 occur", fixed == 0 and perm_ok and seen3 == {(1, 2, 0), (2, 0, 1)}
+      and all(SH.derangement(2, rng_).tolist() == [1, 0] for _ in range(20)), f"{fixed} fixed points")
+same_key = SH.shuffled_writeback(np.arange(8.0), 5, (900, 4, 77))
+check("same (seed, generation, genome id) -> same shuffle; a different generation or id -> a different stream",
+      np.array_equal(same_key[0], SH.shuffled_writeback(np.arange(8.0), 5, (900, 4, 77))[0])
+      and len({tuple(SH.shuffled_writeback(np.arange(8.0), 5, (900, g_, i_))[1]["perm_weights"])
+               for g_ in range(5) for i_ in range(5)}) > 1)
+trivial = []
+for k_, m_ in ((0, 0), (1, 0), (0, 1), (1, 1)):
+    th = np.arange(1.0, k_ + m_ + 1)
+    inh, info = SH.shuffled_writeback(th, k_, (900, 0, 0))
+    trivial.append(np.array_equal(inh, th) and not info["nontrivial"] and info["positions_moved"] == 0
+                   and SH.shuffle_violation(th, inh, info) is None)
+inh, info = SH.shuffled_writeback(np.array([1.0, 2.0, 3.0]), 2, (900, 0, 0))
+dead = random_genomes(xor, 1, seed=5, mutations=0)[0]
+for c in dead.connections.values():
+    c.enabled = False
+net_dead = GenomeNetwork(dead, xor)
+inh_d, info_d, _ = M.shuffled_inheritance(net_dead, dead, (900, 0, 0), X_fit, y_fit)
+check("groups of 0 or 1 are left as they are and logged trivial; (2 weights, 1 bias) moves 2; "
+      "a genome with no path to the output is a defined no-op",
+      all(trivial) and info["nontrivial"] and info["positions_moved"] == 2 and inh.tolist() == [2.0, 1.0, 3.0]
+      and net_dead.n_params == len(inh_d) and not info_d["nontrivial"],
+      f"output unreachable: {net_dead.n_params} params, {info_d}")
+inh, info = SH.shuffled_writeback(np.array([30.0, 30.0, 1.0]), 3, (900, 0, 1))
+check("tied values: every position moves but values_changed counts only real changes",
+      info["positions_moved"] == 3 and info["values_changed"] == 2, str(info["perm_weights"]))
+state = (random.getstate(), np.random.get_state()[1].tobytes())
+for gid in range(100):
+    SH.shuffled_writeback(np.arange(10.0), 6, (900, 1, gid))
+check("shuffling never reads or advances Python's random or numpy's global state",
+      state == (random.getstate(), np.random.get_state()[1].tobytes()))
+
+# neat-python's random stream and offspring are unchanged except through inherited values
+def first_offspring(strategy, cfg_path):
+    cfg = make_config(cfg_path)
+    SP.configure(cfg, "adaptive", run_seed=900)
+    pop = neat.Population(cfg, seed=900)
+    e = M.Evolution(cfg, X_fit, y_fit, strategy=strategy, steps=200, quota=5,
+                    budget=StepBudget(10**6), lr=0.1, keep_all=True, run_seed=900)
+    np_before = np.random.get_state()[1].tobytes()
+    st0 = random.getstate()
+    e.evaluate(list(pop.population.items()), cfg)
+    st1 = random.getstate()
+    parents = {gid: copy.deepcopy(g) for gid, g in pop.population.items()}
+    kids = pop.reproduction.reproduce(cfg, pop.species, cfg.pop_size, 0)
+    refined = {s.genome_id for s in e.snapshots if s.steps}
+    return dict(st=(st0 == st1, random.getstate()), np_same=np_before == np.random.get_state()[1].tobytes(),
+                kids=kids, parents=parents, anc=dict(pop.reproduction.ancestors), refined=refined)
+
+
+def structure(g):
+    return (sorted((k, c.enabled) for k, c in g.connections.items()),
+            sorted((k, n.activation, n.aggregation) for k, n in g.nodes.items()))
+
+
+for label, cfg_path in (("real config", CONFIG),
+                        ("value mutation off", config_with(weight_mutate_rate=0.0, weight_replace_rate=0.0,
+                                                           bias_mutate_rate=0.0, bias_replace_rate=0.0))):
+    L_, S_ = first_offspring("lamarck", cfg_path), first_offspring("shuffled", cfg_path)
+    same_struct = list(L_["kids"]) == list(S_["kids"]) and all(
+        structure(L_["kids"][k]) == structure(S_["kids"][k]) for k in L_["kids"])
+    ok = (L_["st"][0] and S_["st"][0] and L_["st"][1] == S_["st"][1] and S_["np_same"]
+          and same_struct and L_["anc"] == S_["anc"])
+    detail = f"{len(S_['kids'])} offspring"
+    if label == "value mutation off" and ok:
+        unexplained, differing = 0, 0
+        for k, kid_s in S_["kids"].items():
+            kid_l = L_["kids"][k]
+            par = [p for p in S_["anc"].get(k, ()) if p is not None and p in S_["parents"]]
+            for ck, c in kid_s.connections.items():
+                ws, wl = c.weight, kid_l.connections[ck].weight
+                src = [p for p in par if ck in S_["parents"][p].connections
+                       and S_["parents"][p].connections[ck].weight == ws
+                       and L_["parents"][p].connections[ck].weight == wl]
+                if not any(ck in S_["parents"][p].connections for p in par):
+                    # add-node split: the new node -> output gene copies the split gene's weight
+                    src = [p for p in par if any(S_["parents"][p].connections[q].weight == ws
+                                                 and L_["parents"][p].connections[q].weight == wl
+                                                 for q in S_["parents"][p].connections)]
+                if ws != wl:
+                    differing += 1
+                    unexplained += not any(p in S_["refined"] for p in src)
+                elif not src and par and any(ck in S_["parents"][p].connections for p in par):
+                    unexplained += 1
+        ok = unexplained == 0 and differing > 0
+        detail += f"; {differing} inherited weights differ, all from a refined parent's gene ({unexplained} unexplained)"
+    check(f"lamarck vs shuffled, first reproduction ({label}): same random state after evaluation and "
+          "reproduction, numpy global state untouched, same parents, offspring ids and structure", ok, detail)
+
+# full-budget run, determinism, artifacts
+code_f, rd_f = run("--dataset", "spiral", "--inherit", "shuffled", *A2, "--run-id", "S_full")
+code_f2, rd_f2 = run("--dataset", "spiral", "--inherit", "shuffled", *A2, "--run-id", "S_full2")
+b = json.loads((rd_f / "budget.json").read_text())
+ev_f = lines(rd_f)
+check("shuffled a200x05 run: exit 0, spent == planned == per-generation == logged == 30,000",
+      code_f == 0 and b["spent"] == b["planned"] == sum(b["per_generation"]) == b["logged_steps"]
+      == sum(l["steps"] for l in ev_f) == 30000, b["summary"])
+diff = same_artifacts(rd_f, rd_f2, drop_args=("run_id",))
+check("two identical shuffled runs are byte-identical (run_meta aside)", code_f2 == 0 and not diff,
+      f"differs: {diff}" if diff else "")
+try:
+    load_champion(rd_f)
+    check("load_champion verifies the shuffled run's champion", True)
+except ChampionMismatch as e:
+    check("load_champion verifies the shuffled run's champion", False, str(e))
+ref_l = [l for l in ev_f if l["refined"]]
+moved = sum(l["shuffle"]["positions_moved"] for l in ref_l) / sum(len(l["theta_used_values"]) for l in ref_l)
+check("shuffled run logs: theta_inherited == theta_post, every refined line has its shuffle, "
+      "unrefined lines have none and keep theta_pre",
+      all(l["theta_inherited"] == l["theta_post"] for l in ev_f)
+      and all((l["shuffle"] is None) == (not l["refined"]) for l in ev_f)
+      and all(l["theta_post"] == l["theta_pre"] for l in ev_f if not l["refined"]),
+      f"{len(ref_l)} refined evaluations, {moved:.0%} of their parameters moved")
+rows_f = list(csv.DictReader((rd_f / "speciation.csv").open()))
+rows_st = list(csv.DictReader((arms[("static", "shuffled")][1] / "speciation.csv").open()))
+comp_ok = all(abs(float(r["dist_mean"]) - sum(float(r[f"{c}_mean"]) for c in SP.COMPONENTS)) < 1e-9
+              for r in rows_f + rows_st)
+check("shuffled speciation logs: mean distance == sum of component means; adaptive <= 12 species; "
+      "static threshold never changes", comp_ok and all(int(r["species"]) <= 12 for r in rows_f)
+      and len({r["threshold"] for r in rows_st}) == 1, f"{len(rows_f)} + {len(rows_st)} rows")
+cfg_d = make_config(CONFIG)
+SP.configure(cfg_d, "adaptive", run_seed=901)
+pop_d = neat.Population(cfg_d, seed=901)
+e_d = M.Evolution(cfg_d, X_fit, y_fit, strategy="shuffled", steps=200, quota=5,
+                  budget=StepBudget(10**6), lr=0.1, run_seed=901)
+pop_d.run(e_d.evaluate, 4)
+gl = list(pop_d.population.values())
+errs = [abs(sum(SP.decompose(a, b_, cfg_d.genome_config).values()) - a.distance(b_, cfg_d.genome_config))
+        for a in gl[:20] for b_ in gl[20:30]]
+check("distance components sum to genome.distance on shuffled populations (200 pairs)",
+      max(errs) < 1e-12, f"max error {max(errs):.1e}")
+
+# fail-loud paths
+def identity_shuffle(theta_used, k, key):
+    inh, info = SH.shuffled_writeback(theta_used, k, key)
+    n, m_ = info["n_weights"], info["n_biases"]
+    info = {**info, "perm_weights": list(range(n)), "perm_biases": list(range(m_))}
+    return np.asarray(theta_used, dtype=float).copy(), info
+
+
+def cross_group(theta_used, k, key):
+    inh, info = SH.shuffled_writeback(theta_used, k, key)
+    if k and len(inh) > k:
+        inh = inh.copy()
+        inh[0], inh[k] = inh[k], inh[0]
+    return inh, info
+
+
+def unwritten(net, genome, key, X, y):
+    theta_inh, info = SH.shuffled_writeback(net.get_params(), len(net.weights), key)
+    return theta_inh, info, 0.0                         # never written into the genome
+
+
+for label, target, broken in (("identity permutation", "shuffled_writeback", identity_shuffle),
+                              ("weight swapped into a bias", "shuffled_writeback", cross_group),
+                              ("shuffle not written back", "shuffled_inheritance", unwritten)):
+    with patched(M, target, broken):
+        code, rd = run("--dataset", "spiral", "--inherit", "shuffled", *A2, "--budget", "3000",
+                       "--run-id", f"broken_shuffle_{target}_{broken.__name__}")
+    fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+    check(f"broken shuffle ({label}) is caught in-run: exit 6, failure.json, no champion",
+          code == 6 and fail.get("exit_code") == 6 and not (rd / "champion.pkl").exists()
+          and not (rd / "selection.json").exists(), fail.get("reason", f"exit {code}")[:90])
+code, rd = run("--dataset", "spiral", "--inherit", "shuffled", *A2, "--speciation", "static",
+               "--config", str(config_with(compatibility_threshold=0.3)), "--run-id", "S_static_crash")
+fail = json.loads((rd / "failure.json").read_text()) if (rd / "failure.json").exists() else {}
+b = json.loads((rd / "budget.json").read_text())
+check("static species blow-up under shuffled: failure.json (exit 1, neat's spawn conflict), "
+      "no champion, budget spent <= 30,000 and == logged",
+      code == "raised RuntimeError" and fail.get("exit_code") == 1
+      and "Configuration conflict" in fail.get("reason", "")
+      and not any((rd / f).exists() for f in ("champion.pkl", "selection.json", "hall_of_fame.csv"))
+      and b["spent"] <= 30000 and b["spent"] == b["logged_steps"] == sum(l["steps"] for l in lines(rd)),
+      f"{fail.get('reason', '')[:60]}; spent {b['spent']}")
+try:
+    with contextlib.redirect_stderr(io.StringIO()):
+        M.parse_args(["--inherit", "shuffled", "--steps", "0", "--generations", "5"])
+    check("argparse rejects --inherit shuffled --steps 0", False)
+except SystemExit as e:
+    check("argparse rejects --inherit shuffled --steps 0", e.code == 2)
+leaks = []
+for f in rd_f.iterdir():
+    if f.suffix == ".json" and f.name != "run_meta.json":
+        leaks += [k for k in keys(json.loads(f.read_text())) if re.search("held|test", k, re.I)]
+    if f.suffix == ".csv":
+        leaks += [k for k in f.read_text().splitlines()[0].split(",") if re.search("held|test", k, re.I)]
+leaks += [k for l in ev_f[:50] for k in keys(l) if re.search("held|test", k, re.I)]
+check("shuffled run artifacts and log lines contain no held-out field; shuffle.py imports no data",
+      not leaks and not re.search(r"^\s*(from|import)\s+(splits|datasets)\b",
+                                  (HERE / "shuffle.py").read_text(), re.M), str(leaks))
+
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)
