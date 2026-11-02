@@ -1,0 +1,31 @@
+{
+ "run_id": "B_haiku_c8_r2",
+ "run_dir": "runs/B_haiku_c8_r2",
+ "checks": {
+  "artifacts": "ok",
+  "integrity": "ok",
+  "tokens": "ok",
+  "champion": "ok",
+  "interface": "ok",
+  "static": "ok"
+ },
+ "failures": [],
+ "warnings": [],
+ "commit": "a5777bb247ebaf8373fd088f3f40f0debddf37d7",
+ "dirty": [
+  "?? q3_v3/audits/A_haiku_c4_r2__2026-11-02T093024Z.json",
+  "?? q3_v3/diagnostics/formal_batches/formal_ab_20261102T092551Z_pairs2-2_llm.log",
+  "?? q3_v3/runs/A_haiku_c4_r2/"
+ ],
+ "client": "llm",
+ "model": "anthropic/claude-haiku-4.5",
+ "result_status": "success",
+ "champion_score_public": -0.015394570524087436,
+ "logged_best": -0.015394570524087436,
+ "n_logged_candidates": 96,
+ "champion_is_seed": false,
+ "flagged_candidates": {},
+ "verdict": "PASS",
+ "audited_utc": "2026-11-02T09:41:53+00:00",
+ "audit_commit": "a5777bb247ebaf8373fd088f3f40f0debddf37d7"
+}

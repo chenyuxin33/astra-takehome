@@ -1,0 +1,244 @@
+{
+ "runs_dir": "/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs",
+ "expect": {
+  "client": "llm",
+  "model": "anthropic/claude-haiku-4.5",
+  "reasoning": null,
+  "generations": 12,
+  "cap": 500000
+ },
+ "missing": [
+  "A3",
+  "B3",
+  "A4",
+  "B4",
+  "A5",
+  "B5"
+ ],
+ "unrecognised_formal_like": [],
+ "rows": [
+  {
+   "run_id": "A_haiku_c4_r1",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.371916,
+   "tokens_in": 133776,
+   "tokens_out": 47628,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.018817919869676937,
+   "validation_score": -0.01911091221955145,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 11,
+   "completed": true
+  },
+  {
+   "run_id": "B_haiku_c8_r1",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.8101769999999999,
+   "tokens_in": 297792,
+   "tokens_out": 102477,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.014905374397404823,
+   "validation_score": -0.015427658778115782,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 10,
+   "completed": true
+  },
+  {
+   "run_id": "A_haiku_c4_r2",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.4113399999999999,
+   "tokens_in": 147980,
+   "tokens_out": 52672,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.016598167235828083,
+   "validation_score": -0.016887269660920426,
+   "champion_is_seed": false,
+   "valid_rate": 1.0,
+   "last_improvement_gen": 9,
+   "completed": true
+  },
+  {
+   "run_id": "B_haiku_c8_r2",
+   "status": "success",
+   "audit_verdict": "PASS",
+   "audit_failures": [],
+   "est_usd": 0.8249000000000002,
+   "tokens_in": 296040,
+   "tokens_out": 105772,
+   "unlogged_calls": 0,
+   "mock_tokens": 0,
+   "public_score": -0.015394570524087436,
+   "validation_score": -0.01581170843113643,
+   "champion_is_seed": false,
+   "valid_rate": 0.9895833333333334,
+   "last_improvement_gen": 11,
+   "completed": true
+  }
+ ],
+ "completion": {
+  "A": {
+   "planned": 5,
+   "attempted": 2,
+   "completed": 2,
+   "failed": 0,
+   "not_run": 3,
+   "completion_rate_of_attempted": 1.0,
+   "failure_rate_of_attempted": 0.0,
+   "failures": []
+  },
+  "B": {
+   "planned": 5,
+   "attempted": 2,
+   "completed": 2,
+   "failed": 0,
+   "not_run": 3,
+   "completion_rate_of_attempted": 1.0,
+   "failure_rate_of_attempted": 0.0,
+   "failures": []
+  }
+ },
+ "primary": {
+  "status": "pending",
+  "planned_runs": 10,
+  "present_runs": 4,
+  "note": "planned runs still missing (interim); no failure so far"
+ },
+ "survivor_conditioned_secondary": {
+  "label": "SURVIVOR-CONDITIONED SECONDARY: completed runs only",
+  "public": {
+   "A": {
+    "n": 2,
+    "median": -0.01770804355275251,
+    "mean": -0.01770804355275251,
+    "min": -0.018817919869676937,
+    "max": -0.016598167235828083,
+    "q1": -0.018262981711214724,
+    "q3": -0.017153105394290297,
+    "iqr": 0.001109876316924427
+   },
+   "B": {
+    "n": 2,
+    "median": -0.01514997246074613,
+    "mean": -0.01514997246074613,
+    "min": -0.015394570524087436,
+    "max": -0.014905374397404823,
+    "q1": -0.015272271492416783,
+    "q3": -0.015027673429075477,
+    "iqr": 0.00024459806334130654
+   },
+   "effect_B_minus_A": {
+    "median": 0.0025580710920063802,
+    "mean": 0.0025580710920063802
+   },
+   "permutation": {
+    "statistic": 0.0025580710920063802,
+    "p_two_sided": 0.3333333333333333,
+    "n_relabellings": 6
+   },
+   "bootstrap": {
+    "ci95": [
+     0.0012035967117406468,
+     0.003912545472272114
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  },
+  "validation": {
+   "A": {
+    "n": 2,
+    "median": -0.01799909094023594,
+    "mean": -0.01799909094023594,
+    "min": -0.01911091221955145,
+    "max": -0.016887269660920426,
+    "q1": -0.018555001579893694,
+    "q3": -0.017443180300578183,
+    "iqr": 0.0011118212793155106
+   },
+   "B": {
+    "n": 2,
+    "median": -0.015619683604626105,
+    "mean": -0.015619683604626105,
+    "min": -0.01581170843113643,
+    "max": -0.015427658778115782,
+    "q1": -0.015715696017881267,
+    "q3": -0.015523671191370944,
+    "iqr": 0.0001920248265103227
+   },
+   "effect_B_minus_A": {
+    "median": 0.002379407335609835,
+    "mean": 0.002379407335609835
+   },
+   "permutation": {
+    "statistic": 0.002379407335609835,
+    "p_two_sided": 0.3333333333333333,
+    "n_relabellings": 6
+   },
+   "bootstrap": {
+    "ci95": [
+     0.0010755612297839966,
+     0.0036832534414356684
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  }
+ },
+ "exploratory_sensitivity": {
+  "label": "EXPLORATORY: failed runs contribute their last-completed-generation best (re-scored); NOT champions",
+  "applies": false,
+  "public": {
+   "A": {
+    "n": 2,
+    "median": -0.01770804355275251,
+    "mean": -0.01770804355275251,
+    "min": -0.018817919869676937,
+    "max": -0.016598167235828083,
+    "q1": -0.018262981711214724,
+    "q3": -0.017153105394290297,
+    "iqr": 0.001109876316924427
+   },
+   "B": {
+    "n": 2,
+    "median": -0.01514997246074613,
+    "mean": -0.01514997246074613,
+    "min": -0.015394570524087436,
+    "max": -0.014905374397404823,
+    "q1": -0.015272271492416783,
+    "q3": -0.015027673429075477,
+    "iqr": 0.00024459806334130654
+   },
+   "effect_B_minus_A": {
+    "median": 0.0025580710920063802,
+    "mean": 0.0025580710920063802
+   },
+   "permutation": {
+    "statistic": 0.0025580710920063802,
+    "p_two_sided": 0.3333333333333333,
+    "n_relabellings": 6
+   },
+   "bootstrap": {
+    "ci95": [
+     0.0012035967117406468,
+     0.003912545472272114
+    ],
+    "n_resamples": 10000,
+    "seed": 20261102
+   }
+  },
+  "failed_runs_without_a_value": []
+ },
+ "est_usd_total": 2.418333,
+ "commit": "a5777bb247ebaf8373fd088f3f40f0debddf37d7"
+}
