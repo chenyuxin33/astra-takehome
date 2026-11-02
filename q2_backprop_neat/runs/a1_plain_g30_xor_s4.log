@@ -1,0 +1,9 @@
+dataset xor | none | pop 100 | 0 steps x 0 genomes | -> 30 generations, 0 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : xor
+generations      : 30
+budget           : 0/30,000 gradient steps over 0 refinements
+fit accuracy     : 0.743
+val accuracy     : 0.686
+champion size    : 3 nodes, 3 enabled connections (gen 27, genome 2193)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/a1_plain_g30_xor_s4/

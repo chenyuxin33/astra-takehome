@@ -1,0 +1,9 @@
+dataset spiral3 | baldwin | pop 100 | 50 steps x 100 genomes | -> 6 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : spiral3
+generations      : 6
+budget           : 30,000/30,000 gradient steps over 600 refinements
+fit accuracy     : 0.671
+val accuracy     : 0.643
+champion size    : 3 nodes, 5 enabled connections (gen 4, genome 397)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/a1_a50x100_baldwin_spiral3_s2/

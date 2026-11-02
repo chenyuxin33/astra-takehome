@@ -1,0 +1,9 @@
+dataset spiral3 | none | pop 100 | 0 steps x 0 genomes | -> 30 generations, 0 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : spiral3
+generations      : 30
+budget           : 0/30,000 gradient steps over 0 refinements
+fit accuracy     : 0.675
+val accuracy     : 0.700
+champion size    : 6 nodes, 8 enabled connections (gen 24, genome 1911)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/a1_plain_g30_spiral3_s1/

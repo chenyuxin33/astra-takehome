@@ -1,0 +1,9 @@
+dataset xor | baldwin | pop 100 | 50 steps x 100 genomes | -> 6 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : xor
+generations      : 6
+budget           : 30,000/30,000 gradient steps over 600 refinements
+fit accuracy     : 0.918
+val accuracy     : 0.957
+champion size    : 2 nodes, 5 enabled connections (gen 3, genome 356)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/a1_a50x100_baldwin_xor_s0/
