@@ -16,7 +16,7 @@
    raises its caveat; a failed or missing cell is never imputed and makes
    its contrasts inconclusive; a generation-0 mismatch stops the analysis.
 3. M1 on a real run equals a separately written computation.
-4. No A2 run directory or held-out result is created.
+4. The tests create no A2 run and no held-out result, and leave runs/a2_analysis.json unchanged.
 
 Runs and fixtures go to a temporary directory; nothing is written under runs/.
 """
@@ -219,9 +219,28 @@ def analyse_at(root):
     return code_, status_, gen0_, metrics_, Z.analyse(metrics_, status_)
 
 
-# the command list (read from the real formal.sh, against the real runs/ for seed reuse)
-Z.RUNS = REPO_RUNS
+# the command list (read from the real formal.sh). The pre-run checks (seed reuse, nothing exists yet)
+# run against a copy of every pre-A2 run's args.json, so they mean the same before and after A2 ran.
+PRE = TMP / "pre_a2_runs"
+for f in REPO_RUNS.glob("*/args.json"):
+    if not f.parent.name.startswith("a2_"):
+        (PRE / f.parent.name).mkdir(parents=True)
+        shutil.copy(f, PRE / f.parent.name / "args.json")
+Z.RUNS = PRE
 code, out = quiet(Z.check_commands)
+Z.RUNS = REPO_RUNS
+code_real, out_real = quiet(Z.check_commands)
+real_a2 = sorted(p.name for p in REPO_RUNS.iterdir() if p.is_dir() and p.name.startswith("a2_"))
+check("against the real runs/: either before A2 (nothing present, exit 0) or after it (exactly the 90 "
+      "pre-registered runs present, so the pre-run check refuses)",
+      (code_real == 0 and not real_a2) or (code_real == 1 and "already present: 90" in out_real
+                                           and real_a2 == sorted(r[3] for r in Z.all_ids())),
+      out_real.strip().splitlines()[-1])
+A2_BEFORE = sorted(p.name for p in REPO_RUNS.iterdir() if p.name.startswith("a2_"))
+HELD = [HERE / n for n in ("heldout_results.json", "heldout_failure.json", "heldout_report.json")]
+HELD_BEFORE = [p.exists() for p in HELD]
+ANALYSIS = REPO_RUNS / "a2_analysis.json"
+ANALYSIS_BEFORE = ANALYSIS.read_bytes() if ANALYSIS.exists() else None
 dry = subprocess.run(["bash", "formal.sh", "a2"], cwd=HERE, capture_output=True, text=True,
                      env={**os.environ, "DRY": "1"}).stdout
 cmds = [l for l in dry.splitlines() if "main.py " in l]
@@ -423,10 +442,11 @@ check("real run: pair-mean distance is additive over components (compatible stat
       m["dist_additive_err"] < 1e-9, f"max error {m['dist_additive_err']:.1e}")
 
 print("isolation")
-a2_dirs = sorted(p.name for p in REPO_RUNS.iterdir() if p.name.startswith("a2_"))
-heldout = sorted(str(p.relative_to(HERE)) for p in HERE.rglob("*") if "heldout" in p.name.lower())
-check("no A2 run directory, A2 analysis or held-out result exists under the repository after the tests",
-      not a2_dirs and not heldout, f"{a2_dirs[:3]} {heldout[:3]}")
+a2_after = sorted(p.name for p in REPO_RUNS.iterdir() if p.name.startswith("a2_"))
+check("the tests created no A2 run, changed no A2 analysis, and created no held-out result file",
+      a2_after == A2_BEFORE and [p.exists() for p in HELD] == HELD_BEFORE == [False, False, False]
+      and (ANALYSIS.read_bytes() if ANALYSIS.exists() else None) == ANALYSIS_BEFORE,
+      f"{len(a2_after)} a2_ entries before and after")
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)
