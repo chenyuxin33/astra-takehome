@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import csv
+import gzip
 import io
 import json
 import pickle
@@ -83,7 +84,8 @@ def run(*argv, quiet=True) -> tuple[int, Path]:
 
 
 def lines(run_dir):
-    return [json.loads(l) for l in (run_dir / "evaluations.jsonl").read_text().splitlines()]
+    with gzip.open(run_dir / "evaluations.jsonl.gz", "rt", encoding="utf-8") as fh:
+        return [json.loads(l) for l in fh]
 
 
 def random_genomes(config, n, seed, mutations=25):
@@ -480,7 +482,7 @@ check("run artifacts contain no held-out field", not leaks, str(leaks))
 
 code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L_again")
 same = all((run_l / f).read_bytes() == (rd / f).read_bytes()
-           for f in ("fitness_history.csv", "evaluations.jsonl", "selection.json",
+           for f in ("fitness_history.csv", "evaluations.jsonl.gz", "selection.json",
                      "champion.pkl", "champion_theta.npy"))
 check("same seed, same command: identical history, evaluations, selection and champion", same)
 code, rd = run(*base, "--inherit", "lamarck", "--refine-fraction", "0.2", "--run-id", "L")
@@ -572,6 +574,30 @@ try:
           f"{[d for d in after if inside.name in d]}")
 finally:
     shutil.rmtree(inside, ignore_errors=True)
+
+# --------------------------------------------------------------------------
+section("Packaging — compressed evaluation logs reach the submission tarball")
+pkg = TMP / "pkg"
+(pkg / "q2_backprop_neat" / "runs").mkdir(parents=True)
+shutil.copy(HERE.parent / "package_submission.sh", pkg)
+shutil.copytree(run_l, pkg / "q2_backprop_neat" / "runs" / "L")
+(pkg / "q2_backprop_neat" / "report.md").write_text("report\n")
+out = subprocess.run(["bash", "package_submission.sh"], cwd=pkg, capture_output=True, text=True)
+tars = list(pkg.glob("astra_submission_*.tar.gz"))
+members = subprocess.run(["tar", "-tzf", str(tars[0])], capture_output=True, text=True).stdout \
+    if tars else ""
+gz_member = [m for m in members.splitlines() if m.endswith("q2_backprop_neat/runs/L/evaluations.jsonl.gz")]
+logs_line = [l for l in out.stdout.splitlines() if l.strip().startswith("logs:")]
+check("package_submission.sh puts runs/*/evaluations.jsonl.gz in the tarball",
+      out.returncode == 0 and len(tars) == 1 and len(gz_member) == 1, str(gz_member))
+if gz_member:
+    blob = subprocess.run(["tar", "-xzOf", str(tars[0]), gz_member[0]], capture_output=True).stdout
+    check("the archived log is byte-identical to the run's and decompresses to its evaluations",
+          blob == (run_l / "evaluations.jsonl.gz").read_bytes()
+          and len(gzip.decompress(blob).splitlines()) == len(ev_l), f"{len(ev_l)} lines")
+check("its log count includes the compressed log (2 csv + 1 jsonl.gz = 3)",
+      logs_line and "3 " in logs_line[0] and "jsonl.gz" in logs_line[0],
+      logs_line[0].strip() if logs_line else "no logs line")
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)

@@ -58,7 +58,7 @@ find . \
     -o -type f \
     \( -name '*.md' -o -name '*.pdf' -o -name '*.html' -o -name '*.ipynb' \
        -o -name '*.docx' -o -name '*.txt' \
-       -o -name '*.jsonl' -o -name '*.csv' -o -name '*.pkl' \
+       -o -name '*.jsonl' -o -name '*.jsonl.gz' -o -name '*.csv' -o -name '*.pkl' \
        -o -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.svg' \
        -o -name '*.gif' -o -name '*.mp4' \
        -o -path './agent_trace/*' \) \
@@ -75,7 +75,7 @@ fi
 
 count() { grep -c -E "$1" "$LIST" 2>/dev/null || true; }
 info "documents:   $(count '\.(md|pdf|html|ipynb|docx|txt)$') (.md/.pdf/.html/.ipynb/.docx/.txt)"
-info "logs:        $(count '\.(jsonl|csv)$') (.jsonl/.csv)"
+info "logs:        $(count '\.(jsonl|jsonl\.gz|csv)$') (.jsonl/.jsonl.gz/.csv)"
 info "plots/media: $(count '\.(png|jpe?g|svg|gif|mp4)$')"
 info "pickles:     $(count '\.pkl$')"
 n_trace=$(count '^\./agent_trace/')

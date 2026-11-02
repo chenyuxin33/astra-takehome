@@ -35,7 +35,8 @@ the best VALIDATION accuracy (splits.py). Held-out data is never loaded here.
 
 Writes to runs/<run-id>/ (which must not exist yet):
     args.json, run_meta.json, split.json, neat_config.ini
-    evaluations.jsonl     one line per evaluation, with pre/used/post hashes
+    evaluations.jsonl.gz  one line per evaluation, with pre/used/post hashes
+                          (gzip, mtime 0, so identical runs give identical bytes)
     fitness_history.csv   per generation: fitness, raw accuracy, penalty, size, steps
     budget.json           budget.summary() and per-generation spend
     hall_of_fame.csv      the snapshots selection chose from
@@ -53,6 +54,8 @@ from __future__ import annotations
 import argparse
 import copy
 import csv
+import gzip
+import io
 import json
 import os
 import platform
@@ -350,7 +353,8 @@ def main(argv=None) -> int:
           f"steps x {quota} genomes | -> {generations} generations, {planned:,} of "
           f"{args.budget:,} steps | lam {args.lam} | cap {args.max_conns}")
 
-    with (run_dir / "evaluations.jsonl").open("w") as log_fh:
+    with gzip.GzipFile(run_dir / "evaluations.jsonl.gz", "wb", mtime=0) as gz, \
+            io.TextIOWrapper(gz, encoding="utf-8") as log_fh:
         evo = Evolution(config, X_fit, y_fit, strategy=args.inherit, steps=args.steps,
                         quota=quota, budget=budget, lam=args.lam, lr=args.lr,
                         max_conns=args.max_conns, hall_size=args.hall_size,
