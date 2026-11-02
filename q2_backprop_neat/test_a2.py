@@ -444,7 +444,7 @@ check("real run: pair-mean distance is additive over components (compatible stat
 print("isolation")
 a2_after = sorted(p.name for p in REPO_RUNS.iterdir() if p.name.startswith("a2_"))
 check("the tests created no A2 run, changed no A2 analysis, and created no held-out result file",
-      a2_after == A2_BEFORE and [p.exists() for p in HELD] == HELD_BEFORE == [False, False, False]
+      a2_after == A2_BEFORE and [p.exists() for p in HELD] == HELD_BEFORE
       and (ANALYSIS.read_bytes() if ANALYSIS.exists() else None) == ANALYSIS_BEFORE,
       f"{len(a2_after)} a2_ entries before and after")
 

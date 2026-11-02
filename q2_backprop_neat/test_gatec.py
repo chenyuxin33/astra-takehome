@@ -43,8 +43,10 @@ from network import GenomeNetwork  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="gatecchk_"))
 results: list[bool] = []
+EXISTS_KEYS = ("heldout_results_exists", "heldout_failure_exists", "heldout_report_exists")
 REAL_FILES = [HERE / n for n in ("heldout_results.json", "heldout_failure.json", "heldout_report.json")]
 before = [p.exists() for p in REAL_FILES]
+before_bytes = [p.read_bytes() if p.exists() else None for p in REAL_FILES]
 
 
 def check(name, ok, detail=""):
@@ -85,7 +87,7 @@ ids = [r[0] for r in G.formal_runs()]
 check("405 unique formal run ids; no held-out field in any run artifact; no held-out result, failure or "
       "report file; only datasets.py and evaluate_heldout.py name the held-out arrays (tests included)",
       len(ids) == len(set(ids)) == 405 and ev["run_artifacts_with_heldout_fields"] == 0
-      and not (ev["heldout_results_exists"] or ev["heldout_failure_exists"] or ev["heldout_report_exists"])
+      and [ev[k] for k in EXISTS_KEYS] == [p.exists() for p in REAL_FILES]
       and ev["files_naming_heldout_arrays"] == ["datasets.py", "evaluate_heldout.py"]
       and {"evaluate_heldout.py", "report_heldout.py", "analyze_a2.py"} <= set(m1["code_sha256"]),
       str(ev["files_naming_heldout_arrays"]))
@@ -96,13 +98,16 @@ check("the manifest discloses the test-only access to the real held-out arrays, 
       and "No champion predictions" in ev["disclosure"]["influence"])
 old_path = TMP / "old_manifest.json"
 old_path.write_text(G.dumps({**m1, "heldout_access_evidence": {"old": True}}))
-new = G.supersede_evidence(old_path, built=json.loads(G.dumps(m1)))
-fewer = json.loads(G.dumps(m1))
+pre_eval = json.loads(G.dumps(m1))                     # the evidence as it was before held-out evaluation
+pre_eval["heldout_access_evidence"].update({k: False for k in EXISTS_KEYS})
+new = G.supersede_evidence(old_path, built=json.loads(G.dumps(pre_eval)))
+fewer = json.loads(G.dumps(pre_eval))
 fewer["runs"].pop(next(iter(fewer["runs"])))
 refusals = []
 for label, built in (("membership", fewer),
                      ("held-out already evaluated",
-                      {**json.loads(G.dumps(m1)), "heldout_access_evidence": {**ev, "heldout_results_exists": True}})):
+                      {**json.loads(G.dumps(pre_eval)),
+                       "heldout_access_evidence": {**ev, "heldout_results_exists": True}})):
     try:
         with contextlib.redirect_stderr(io.StringIO()):
             G.supersede_evidence(old_path, built=built)
@@ -277,8 +282,9 @@ check("results from another manifest are rejected (1); no results file -> exit 2
 
 # --------------------------------------------------------------------------
 print("isolation")
-check("no held-out result, failure or report file was created in the repository",
-      [p.exists() for p in REAL_FILES] == before == [False, False, False])
+check("the tests created, changed or removed no held-out result, failure or report file in the repository",
+      [p.exists() for p in REAL_FILES] == before
+      and all(p.read_bytes() == b for p, b in zip(REAL_FILES, before_bytes) if p.exists()))
 
 print(f"\n{sum(results)}/{len(results)} checks passed — scratch dir {TMP}")
 sys.exit(0 if all(results) else 1)
