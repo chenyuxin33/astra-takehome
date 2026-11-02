@@ -1,7 +1,7 @@
 # Q3 progress (factual state for resuming)
 
-Last updated: 2026-11-02, free phase complete, awaiting approval of the first
-paid smoke.
+Last updated: 2026-11-02, free phase complete plus the key-isolation fix
+(`9a115e2`); awaiting approval of the first paid smoke.
 
 ## Hard rules in force
 
@@ -20,7 +20,8 @@ paid smoke.
 | item | evidence |
 |---|---|
 | seed registry, recorded before measurement | `splits.py` (100, 101, 200, 300, 400, 600; renoise 500–504) |
-| tooling: wrapper, spend audit, run audit | `safe_run.py`, `spend_audit.py`, `audit_run.py`; `test_q3.py` 59/59 |
+| tooling: wrapper, spend audit, run audit | `safe_run.py`, `spend_audit.py`, `audit_run.py`; `test_q3.py` 73/73 |
+| key removed from the environment after client init (Gate B) | `9a115e2`; `test_q3.py` key-isolation block |
 | incumbent diagnostic | `diagnostics/INCUMBENT_VERDICT.md`, `diagnostics/incumbent*/` |
 | student V2, frozen at `bdbe031` | `student.py` sha256 `3f4115e6…`; `test_student.py` 16/16; `STUDENT_PROTOCOL.md` |
 | student scores | validation −0.009805; PUBLIC −0.009607 (`diagnostics/student/`) |
@@ -47,6 +48,16 @@ rates. That is a known scaffold defect.
 - **Channel checks are a lint plus dynamic tests**, not a sandbox (see
   `audit_run.py`).
 - **The cached VAE matches a retrain to 7e-15**, not bit-for-bit.
+
+- **Key isolation is partial.** `safe_run.py` removes the key from
+  `os.environ` and from the inherited C environment. It does not remove:
+  - the OpenAI client's in-memory copy;
+  - on macOS, the process's original environment block, which `ps -E -p <pid>`
+    still shows (verified);
+  - the key exported in the parent shell.
+- **Champions can still see the key outside the wrapper.** `audit_run.py` and
+  `race.py` run LLM-written champions with whatever environment they are
+  started in. Run them with `env -u OPENROUTER_API_KEY`.
 
 ## Next action (pending approval)
 
