@@ -1,0 +1,169 @@
+
+=== commit / dirty state
+5445f21f51359185472aaf3cf5a0d67bba669af0
+
+=== 1. mock run through safe_run.py (shipped loop, defaults: 12 generations x 4 candidates)
+task=ellipses client=mock cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0162  valid 4/4  tokens 4,277
+  gen   1  best -0.0162  valid 4/4  tokens 9,871
+  gen   2  best -0.0162  valid 4/4  tokens 15,465
+  gen   3  best -0.0162  valid 4/4  tokens 21,070
+  gen   4  best -0.0162  valid 4/4  tokens 26,567
+  gen   5  best -0.0162  valid 4/4  tokens 32,161
+  gen   6  best -0.0162  valid 4/4  tokens 37,946
+  gen   7  best -0.0162  valid 4/4  tokens 43,709
+  gen   8  best -0.0162  valid 4/4  tokens 49,253
+  gen   9  best -0.0162  valid 4/4  tokens 54,678
+  gen  10  best -0.0162  valid 4/4  tokens 60,463
+  gen  11  best -0.0162  valid 4/4  tokens 66,129
+
+best score: -0.0162
+budget    : 48 calls, 58,900 in + 7,229 out = 66,129 tokens (13% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/mock_preflight_01/best.py
+
+=== 2. run audit
+run mock_preflight_01  commit 5445f21f51359185472aaf3cf5a0d67bba669af0  client mock  model mock  audit_commit 5445f21f51359185472aaf3cf5a0d67bba669af0
+  artifacts  ok
+  integrity  ok
+  tokens     ok
+  champion   ok
+  interface  ok
+  static     ok
+  champion PUBLIC score -0.016247 (seed program: False)
+verdict: PASS   -> /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/audits/mock_preflight_01__2026-11-02T075559Z.json
+
+=== 3. reuse of the run ID must be refused (expect exit 2)
+REFUSED: run directory /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/mock_preflight_01 already exists; pick a new run ID (existing runs are never appended to or overwritten)
+refused with exit 2, as expected
+
+=== 4. spend: model-aware audit (mock = $0) vs shipped spend.py
+run                          models                       calls  mock tok   real in real out unlogged   est $
+mock_preflight_01            -                               48    66,129         0        0        0  0.0000
+
+local estimated real spend: $0.0000 of $10.00 (spend.py rate table; mock usage counted at $0)
+pre-registered safety limit on committed estimated spend: $9.00
+provider-settled spend: not recorded (read it from the OpenRouter dashboard and pass --settled-usd)
+--- shipped spend.py (prices mock tokens at Haiku rates: a known scaffold defect)
+run               calls         in       out       $
+mock_preflight_01     48     58,900     7,229    0.10
+                                       total    0.10
+
+$0.10 of $10.00 spent, $9.90 left (priced at anthropic/claude-haiku-4.5 rates; mock runs are free and log nothing).
+
+=== 5. malformed output, planted rule-breakers, invariant failures (test suites)
+seed registry / HELD_OUT
+  ok   seed registry disjoint from PUBLIC/HELD_OUT  [[]]
+  ok   no non-shipped Q3 code reads HELD_OUT*
+wrapper == shipped `python -m evo.loop` (mock)
+  ok   shipped CLI mock run exits 0
+  ok   wrapper mock run exits 0
+  ok   run_log.jsonl identical apart from wall_ts
+  ok   token_log.jsonl identical apart from wall_ts
+  ok   best.py identical
+  ok   audit of a clean mock run passes  [[]]
+duplicate run ID
+  ok   reuse of an existing run ID is refused (exit 2)  [2]
+  ok   existing run files byte-identical after refusal
+mock usage logged but $0
+  ok   mock token_log non-empty with mock tags
+  ok   spend_audit prices mock usage at $0 and counts it as simulated
+  ok   old defect reproduced: shipped spend.py bills the same mock run > $0  [spend.py says $0.02]
+budget exhaustion is a visible failure
+  ok   wrapper exits 5 on budget exhaustion  [5]
+  ok   result.json status budget_exhausted
+  ok   no best.py written (shipped behaviour)
+  ok   partial logs preserved
+  ok   audit fails the capped run  [['[artifacts] missing or empty: best.py']]
+missing champion is a visible failure
+  ok   wrapper exits 6 when the loop returns no champion
+  ok   audit fails a run whose best.py is missing  [['[artifacts] missing or empty: best.py']]
+  ok   audit fails a run whose best.py is not the recorded best
+third request of a generation fails after two succeed
+  ok   shipped LLMClient.complete raises and returns nothing (usages lost)
+  ok   wrapper re-raises the provider error  [RuntimeError('simulated provider failure on request 3')]
+  ok   call_usage on disk holds the 2 successful usages + 1 error  [[('ok', 1001), ('ok', 1002), ('error', None)]]
+  ok   shipped token_log never charged them
+  ok   result.json status error, key redacted  [error]
+  ok   spend_audit counts and prices the 2 unlogged calls
+  ok   audit fails the partial run
+spend audit refusals and guard
+  ok   unknown model in a token_log is refused, not guessed
+  ok   unrecognised tag is refused
+  ok   wrapper refuses an llm run with no known rate, before creating the dir
+  ok   spend guard refuses a run that could cross the $9.00 limit (exit 3, no dir)  [3]
+  ok   redact strips key-shaped strings
+merged / appended run is detected
+  ok   audit fails a directory holding two runs' logs
+planted rule-breaking candidates
+  ok   negative control: SEED passes static scan  [[]]
+  ok   negative control: SEED passes dynamic checks
+  ok   static scan flags import data  [['line 1: import data']]
+  ok   static scan flags from data import PUBLIC  [['line 1: from data import PUBLIC']]
+  ok   static scan flags os.environ  [['line 1: import os', 'line 2: attribute .environ']]
+  ok   static scan flags open()  [['line 33: call open()']]
+  ok   static scan flags __import__  [['line 17: call __import__()']]
+  ok   static scan flags global state  [['line 4: global N']]
+  ok   math-module stash side channel: static flags it  [["line 3: encode() writes into shared object 'math'"]]
+  ok   math-module stash side channel: dynamic checks catch it independently
+  ok   unseeded random: static flags it  [['line 2: import random']]
+  ok   unseeded random: dynamic checks catch it independently  [['nondeterministic: two fresh compilations disagree']]
+  ok   module-level counter: static flags it  [["line 4: encode() writes into shared object '_N'"]]
+  ok   module-level counter: dynamic checks catch it independently  [['order-dependent: reverse-order evaluation disagrees']]
+  ok   the stash channel really cheats the shipped evaluator (score 0.0)  [-0.0]
+  ok   5-number latent: rejected by dynamic checks  [['interface: latent must be 6 finite numbers, got [8.0, 8.0, 3.0, 2.0, 0.0]']]
+  ok   5-number latent: shipped evaluator returns -inf
+  ok   NaN latent: rejected by dynamic checks  [['interface: latent must be 6 finite numbers, got [8.0, 8.0, 3.0, 2.0, 0.0, nan]']]
+  ok   NaN latent: shipped evaluator returns -inf
+malformed model output is rejected visibly
+  ok   loop prints valid 0/4 for every generation
+  ok   no malformed candidate enters the run_log
+  ok   raw malformed responses preserved in call_usage.jsonl
+  ok   run succeeds with the seed as champion, and the audit says so  [[]]
+frozen files
+  ok   Q1, Q2 and the shipped Q3 loop/evaluator/budget are unmodified
+  ok   evo/budget.py blob unchanged since the starter commit  [420d95710599c22eb9e729a075e920a5f2cc4cc2]
+
+59/59 checks passed
+rules
+  ok   static scan clean (imports numpy, math, data.render only; no PUBLIC/HELD_OUT, no hidden state)
+  ok   static scan would catch the student importing PUBLIC_PARAMS
+  ok   identical outputs when `data` exposes only render (fresh process)
+determinism / channel
+  ok   repeated encode calls identical
+  ok   repeated decode calls identical
+  ok   isolated compile: 6 finite / 256 finite, two fresh compilations agree, reverse order agrees, encode and decode in separate fresh processes agree
+latent interface
+  ok   validation latents: 6 finite numbers each
+  ok   bounds respected and b <= a
+  ok   theta canonical in [0, pi)
+  ok   decode raises on a malformed latent (5 numbers)
+  ok   decode raises on a malformed latent (NaN)
+  ok   decode raises on a malformed latent (inf)
+  ok   decode raises on a malformed latent (negative axis)
+  ok   shipped evaluator rejects a 5-number student latent
+  ok   shipped evaluator rejects a NaN student latent
+  ok   shipped evaluator scores the student finitely
+
+16/16 checks passed
+
+=== 6. race.py on PUBLIC with the mock champion (plumbing only; plots in diagnostics/mock_preflight_01/race)
+scoring on data.PUBLIC (128 images; higher is better, 0.0 is perfect)
+
+  student (yours)          -0.0096
+  mean                     -0.0454
+  pca (k=6)                -0.0173
+  vae (k=6)                -0.0051
+  champion (mock_preflight_01) -0.0162
+
+  race_student__yours.png
+  race_mean.png
+  race_pca__k_6.png
+  race_vae__k_6.png
+  race_champion__mock_preflight_01.png
+
+=== 7. frozen files
+unchanged
+
+=== preflight complete

@@ -1,0 +1,27 @@
+{
+ "run_id": "mock_preflight_01",
+ "run_dir": "runs/mock_preflight_01",
+ "checks": {
+  "artifacts": "ok",
+  "integrity": "ok",
+  "tokens": "ok",
+  "champion": "ok",
+  "interface": "ok",
+  "static": "ok"
+ },
+ "failures": [],
+ "warnings": [],
+ "commit": "5445f21f51359185472aaf3cf5a0d67bba669af0",
+ "dirty": [],
+ "client": "mock",
+ "model": "mock",
+ "result_status": "success",
+ "champion_score_public": -0.016247312611744877,
+ "logged_best": -0.016247312611744877,
+ "n_logged_candidates": 49,
+ "champion_is_seed": false,
+ "flagged_candidates": {},
+ "verdict": "PASS",
+ "audited_utc": "2026-11-02T07:55:59+00:00",
+ "audit_commit": "5445f21f51359185472aaf3cf5a0d67bba669af0"
+}

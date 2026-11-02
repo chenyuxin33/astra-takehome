@@ -1,0 +1,19 @@
+task=ellipses client=mock cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0162  valid 4/4  tokens 4,277
+  gen   1  best -0.0162  valid 4/4  tokens 9,871
+  gen   2  best -0.0162  valid 4/4  tokens 15,465
+  gen   3  best -0.0162  valid 4/4  tokens 21,070
+  gen   4  best -0.0162  valid 4/4  tokens 26,567
+  gen   5  best -0.0162  valid 4/4  tokens 32,161
+  gen   6  best -0.0162  valid 4/4  tokens 37,946
+  gen   7  best -0.0162  valid 4/4  tokens 43,709
+  gen   8  best -0.0162  valid 4/4  tokens 49,253
+  gen   9  best -0.0162  valid 4/4  tokens 54,678
+  gen  10  best -0.0162  valid 4/4  tokens 60,463
+  gen  11  best -0.0162  valid 4/4  tokens 66,129
+
+best score: -0.0162
+budget    : 48 calls, 58,900 in + 7,229 out = 66,129 tokens (13% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/mock_preflight_01/best.py

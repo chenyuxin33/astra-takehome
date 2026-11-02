@@ -1,0 +1,8 @@
+{
+ "run_id": "mock_preflight_01",
+ "status": "success",
+ "exit_code": 0,
+ "ended_utc": "2026-11-02T07:55:59+00:00",
+ "duration_s": 0.399,
+ "provider_calls_recorded": 48
+}
