@@ -90,6 +90,24 @@ independent draws at the provider's defaults.
   smallest achievable p is 2/252 ≈ 0.008.
 - A bootstrap 95% interval on the difference in medians.
 
+**Exact definitions (fixed before `analyze_ab.py` was written):**
+- **Scores.** Each run's score is the audit's re-score of `best.py` on PUBLIC.
+  Statistics use only runs whose audit verdict is PASS. Failed and INVALID
+  runs are listed with their status and left out of the statistics.
+- **Descriptive statistics.** Median, mean, min and max. Q1 and Q3 use
+  `numpy.percentile` with the default linear method, the same as
+  `statistics.quantiles(method="inclusive")`. IQR = Q3 − Q1.
+- **Effect.** B − A, for both the median and the mean. Positive means arm B
+  scored higher, which is better.
+- **Permutation test.** The statistic is mean(B) − mean(A). Enumerate every
+  way of relabelling the pooled scores into groups of the observed sizes.
+  p = the fraction of relabellings with |statistic| ≥ |observed| − 1e-12.
+  It is reported only when both arms have n ≥ 2.
+- **Bootstrap.** Resample each arm independently with replacement, 10,000
+  resamples, with `numpy.random.default_rng(20261102)` drawing index arrays of
+  shape (10000, n). The interval is the 2.5th and 97.5th percentiles of
+  median(B*) − median(A*). It is reported only when both arms have n ≥ 2.
+
 Neither secondary test has to pass before a descriptive conclusion is allowed.
 
 **Power.** n = 5 per arm detects only large separations. A null result means
