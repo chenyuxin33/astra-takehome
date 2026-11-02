@@ -1,0 +1,18 @@
+{
+ "run_id": "smoke_haiku_g1c1",
+ "run_dir": "runs/smoke_haiku_g1c1",
+ "checks": {
+  "artifacts": "FAIL"
+ },
+ "failures": [
+  "[artifacts] missing or empty: run_log.jsonl",
+  "[artifacts] missing or empty: token_log.jsonl",
+  "[artifacts] missing or empty: call_usage.jsonl",
+  "[artifacts] missing or empty: best.py"
+ ],
+ "warnings": [],
+ "result_status": "error",
+ "verdict": "FAIL",
+ "audited_utc": "2026-11-02T08:20:51+00:00",
+ "audit_commit": "6f231026b8e01b8266b266cb51139d9230b199d4"
+}

@@ -1,7 +1,8 @@
 # Q3 progress (factual state for resuming)
 
 Last updated: 2026-11-02, free phase complete plus the key-isolation fix
-(`9a115e2`); awaiting approval of the first paid smoke.
+(`9a115e2`). The approved Haiku smoke `smoke_haiku_g1c1` failed before any
+provider call: no key in the tool shell. It is preserved as a failed run.
 
 ## Hard rules in force
 
@@ -59,7 +60,20 @@ rates. That is a known scaffold defect.
   `race.py` run LLM-written champions with whatever environment they are
   started in. Run them with `env -u OPENROUTER_API_KEY`.
 
+## Paid-run log
+
+| run ID | status | provider calls | est $ | note |
+|---|---|---|---|---|
+| `smoke_haiku_g1c1` | error, before the first call | 0 | 0.00 | The `LLMClient` raised "No API key found": `OPENROUTER_API_KEY` was not in the agent's tool-shell environment. The run ID is consumed and preserved; `audits/smoke_haiku_g1c1__*.json` says FAIL. |
+
 ## Next action (pending approval)
+
+A retry needs a **new** run ID, approved separately (e.g.
+`smoke_haiku_g1c1_r2`), and a shell that actually holds the key: either the
+user's own terminal, or the key made available to the agent's shell. The old
+command below is kept for reference; do not reuse its run ID.
+
+### Superseded
 
 Run the Haiku smoke, 1 generation × 1 candidate:
 
