@@ -16,6 +16,12 @@ it adds:
   * records every provider call durably in call_usage.jsonl the moment it
     returns (or raises) - including calls the loop never charges because a
     later call in the same generation failed - with the raw response text;
+  * removes OPENROUTER_API_KEY from os.environ (and the C environment that
+    child processes inherit) right after the shipped LLMClient has built its
+    OpenAI client, before any model-written candidate is compiled or run;
+    the value is kept only to redact it from anything written. Not removed:
+    the copy inside the OpenAI client object, and (macOS) the process's
+    original environment block, which `ps -E` still shows after unsetenv;
   * tees the loop's stdout to stdout.log;
   * never reports success unless best.py exists: a budget-exhausted run
     (the shipped main() prints "[budget]" and returns 0 without best.py) or
@@ -61,15 +67,18 @@ SHIPPED = ["evo/loop.py", "evo/budget.py", "evo/llm_client.py",
            "evo/mock_client.py", "tasks/ellipses.py", "data.py"]
 
 _KEYLIKE = re.compile(r"sk-or-[A-Za-z0-9_\-]+")
+KEY_VAR = "OPENROUTER_API_KEY"
+_SECRETS: list[str] = []      # key values removed from os.environ, kept only for redaction
 
 
 def redact(text: str) -> str:
-    """Strip anything key-shaped, and the configured key's value if present,
-    from text we are about to write (error messages, tracebacks)."""
+    """Strip anything key-shaped, and the configured key's value (still in
+    the environment, or already removed from it), from text we are about to
+    write (error messages, tracebacks)."""
     text = _KEYLIKE.sub("[REDACTED]", text)
-    key = os.environ.get("OPENROUTER_API_KEY")
-    if key:
-        text = text.replace(key, "[REDACTED]")
+    for key in [*_SECRETS, os.environ.get(KEY_VAR)]:
+        if key:
+            text = text.replace(key, "[REDACTED]")
     return text
 
 
@@ -115,6 +124,18 @@ def recording_classes(recorder: UsageRecorder):
     from evo.mock_client import MockClient
 
     class RecordingLLMClient(LLMClient):
+        def __init__(self, model=None):
+            # The shipped client reads the key from the environment and hands
+            # it to its OpenAI client. Once that is built, take the key out of
+            # this process's environment (os.environ and, via unsetenv, the C
+            # environment subprocesses inherit) before the loop compiles or
+            # evaluates any model-written candidate. The OpenAI client keeps
+            # its own copy, so later provider calls are unaffected.
+            super().__init__(model)
+            key = os.environ.pop(KEY_VAR, None)
+            if key:
+                _SECRETS.append(key)
+
         def _one(self, prompt):
             try:
                 r = super()._one(prompt)

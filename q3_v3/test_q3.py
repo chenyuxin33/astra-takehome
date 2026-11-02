@@ -258,6 +258,146 @@ def test_partial_request_failure(tmp):
                 os.environ[k] = v
 
 
+DUMMY_KEY = "dummy-test-key-not-real"      # deliberately not sk-or- shaped: tests value-based redaction
+
+KEY_PROBE = '''import os, subprocess, json, hashlib
+_child = subprocess.run(["/usr/bin/env"], capture_output=True, text=True).stdout
+_hashes = {{hashlib.sha256(line.split("=", 1)[-1].encode()).hexdigest()
+           for line in _child.splitlines()}}
+with open({probe!r}, "a") as _fh:
+    _fh.write(json.dumps({{
+        "environ_has": "OPENROUTER_API_KEY" in os.environ,
+        "getenv": os.getenv("OPENROUTER_API_KEY"),
+        "child_env_has_name": "OPENROUTER_API_KEY=" in _child,
+        "child_env_has_value": {key_sha!r} in _hashes}}) + "\\n")
+
+'''
+# The probe's encode/decode beat the seed (centroid + size), so it becomes the champion.
+import evo.mock_client as _mc  # noqa: E402
+KEY_PROBE_BODY = _mc.CANNED[3]
+
+
+class _KeyFakeProvider:
+    """Fake openai.OpenAI: records the key it is built with; returns a
+    key-probing candidate; optionally raises an error that echoes the key."""
+
+    def __init__(self, probe, raise_at=None):
+        self.seen_keys, self.calls, self.probe, self.raise_at = [], 0, probe, raise_at
+
+    def __call__(self, api_key=None, base_url=None):
+        from types import SimpleNamespace as NS
+        self.seen_keys.append(api_key)
+        prov = self
+
+        def create(**kw):
+            prov.calls += 1
+            if prov.raise_at == prov.calls:
+                raise RuntimeError(f"401 invalid credentials for key {client.api_key}")
+            import hashlib
+            code = KEY_PROBE.format(probe=prov.probe,
+                                    key_sha=hashlib.sha256(DUMMY_KEY.encode()).hexdigest())
+            text = "```python\n" + code + KEY_PROBE_BODY + "\n```"
+            return NS(choices=[NS(message=NS(content=text))],
+                      usage=NS(prompt_tokens=900, completion_tokens=300))
+        client = NS(api_key=api_key, chat=NS(completions=NS(create=create)))
+        return client
+
+
+def _files_containing(root: Path, needle: str) -> list[str]:
+    return [str(p) for p in root.rglob("*") if p.is_file()
+            and needle.encode() in p.read_bytes()]
+
+
+def test_key_isolation(tmp):
+    print("API key removed from the environment before candidates run")
+    import openai
+    from evo.llm_client import LLMClient
+    saved_cls = openai.OpenAI
+    saved_env = {k: os.environ.get(k) for k in ("OPENROUTER_API_KEY", "EVO_MODEL", "EVO_REASONING")}
+    try:
+        for k in ("EVO_MODEL", "EVO_REASONING"):
+            os.environ.pop(k, None)
+
+        # Old behaviour: the shipped client leaves the key in os.environ.
+        os.environ["OPENROUTER_API_KEY"] = DUMMY_KEY
+        openai.OpenAI = _KeyFakeProvider(str(tmp / "unused_probe.jsonl"))
+        LLMClient()
+        check("old behaviour reproduced: key still in os.environ after shipped LLMClient()",
+              os.environ.get("OPENROUTER_API_KEY") == DUMMY_KEY)
+
+        # Positive control: the same probe, compiled while the key IS present, sees it.
+        import hashlib
+        ctl = tmp / "control_probe.jsonl"
+        audit_run._compile(KEY_PROBE.format(probe=str(ctl), key_sha=hashlib.sha256(
+            DUMMY_KEY.encode()).hexdigest()) + KEY_PROBE_BODY)
+        c = [json.loads(x) for x in ctl.read_text().splitlines()]
+        check("positive control: probe detects a present key via all four routes",
+              c and all(p["environ_has"] and p["getenv"] == DUMMY_KEY and p["child_env_has_name"]
+                        and p["child_env_has_value"] for p in c), c[:1] and {k: bool(v) for k, v in c[0].items()})
+        ctl.unlink()                      # it holds the dummy value (getenv); not a run artifact
+
+        # Through the wrapper: 2 generations x 2 candidates, all succeed.
+        probe = tmp / "key_probe.jsonl"
+        fake = _KeyFakeProvider(str(probe))
+        openai.OpenAI = fake
+        os.environ["OPENROUTER_API_KEY"] = DUMMY_KEY
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = safe_run.run("llm", "keyiso", runs_dir=tmp / "runs", generations=2,
+                              candidates=2, argv=["test"])
+        d = tmp / "runs" / "keyiso"
+        check("fake provider received the key at client initialisation",
+              fake.seen_keys == [DUMMY_KEY], fake.seen_keys)
+        check("initialised client kept working after the key left the environment "
+              "(4/4 provider calls, run succeeded)", rc == 0 and fake.calls == 4, (rc, fake.calls))
+        check("key absent from os.environ after the run", "OPENROUTER_API_KEY" not in os.environ)
+        probes = [json.loads(x) for x in probe.read_text().splitlines()] if probe.exists() else []
+        check("model-written candidate code actually ran (probe lines written)", len(probes) >= 4,
+              len(probes))
+        check("candidate code saw no key: os.environ, os.getenv, child-process environment",
+              probes and not any(p["environ_has"] or p["getenv"] or p["child_env_has_name"]
+                                 or p["child_env_has_value"] for p in probes), probes[:1])
+        rep = audit_run.audit(d)
+        check("audit marks a key-probing champion INVALID_CHAMPION",
+              rep["verdict"] == "INVALID_CHAMPION", rep["verdict"])
+        leaks = _files_containing(d, DUMMY_KEY) + _files_containing(tmp, DUMMY_KEY)
+        check("key value in no run artifact, log or probe file", not leaks, leaks)
+        check("key value not in captured stdout or audit report",
+              DUMMY_KEY not in buf.getvalue() and DUMMY_KEY not in json.dumps(rep))
+
+        # Error path: the provider's error message echoes the key.
+        fake2 = _KeyFakeProvider(str(tmp / "key_probe2.jsonl"), raise_at=2)
+        openai.OpenAI = fake2
+        os.environ["OPENROUTER_API_KEY"] = DUMMY_KEY
+        buf = io.StringIO()
+        raised = None
+        try:
+            with contextlib.redirect_stdout(buf):
+                safe_run.run("llm", "keyerr", runs_dir=tmp / "runs", argv=["test"])
+        except RuntimeError as exc:
+            raised = exc
+        d2 = tmp / "runs" / "keyerr"
+        check("provider error echoing the key is re-raised",
+              raised is not None and DUMMY_KEY in str(raised), repr(raised)[:80])
+        res = json.loads((d2 / "result.json").read_text())
+        err = [json.loads(x) for x in (d2 / "call_usage.jsonl").read_text().splitlines()
+               if json.loads(x)["status"] == "error"]
+        check("error recorded with the key redacted (result.json, call_usage.jsonl)",
+              res["status"] == "error" and "[REDACTED]" in res["error"]
+              and err and "[REDACTED]" in err[0]["error"], res.get("error", "")[:80])
+        leaks = _files_containing(d2, DUMMY_KEY)
+        check("key value in no artifact of the failed run", not leaks, leaks)
+        check("key value not in the failed run's captured stdout", DUMMY_KEY not in buf.getvalue())
+    finally:
+        openai.OpenAI = saved_cls
+        safe_run._SECRETS.clear()
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 def test_spend_refusals(tmp):
     print("spend audit refusals and guard")
     d = tmp / "spendruns" / "x"
@@ -414,6 +554,7 @@ def main() -> int:
         test_budget_exhausted(tmp)
         test_missing_champion(tmp, good)
         test_partial_request_failure(tmp)
+        test_key_isolation(tmp)
         test_spend_refusals(tmp)
         test_merge_detection(tmp, good)
         test_planted_candidates()
