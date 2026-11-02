@@ -1,0 +1,9 @@
+dataset spiral | lamarck | pop 100 | 10 steps x 100 genomes | -> 30 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : spiral
+generations      : 30
+budget           : 30,000/30,000 gradient steps over 3,000 refinements
+fit accuracy     : 0.700
+val accuracy     : 0.771
+champion size    : 3 nodes, 3 enabled connections (gen 27, genome 2635)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/pilot1_lr0.01_a10x100_lamarck_spiral_s101/

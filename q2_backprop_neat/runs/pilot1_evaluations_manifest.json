@@ -1,0 +1,581 @@
+{
+ "note": "pilot 1 evaluations.jsonl files are kept on disk unchanged but not committed (about 3 MB each); this manifest records their sha256. From pilot 2 on, main.py writes evaluations.jsonl.gz, which is committed.",
+ "files": {
+  "pilot1_lr0.01_a10x100_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "bf280d8874c881518becd1b57c872a18577d80646538e17d544296b00ed25516",
+   "bytes": 2200155,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "7a5d7b266a1af3c1b79986fe67cbd834b6e69c5822e06743ca72e153ddac1178",
+   "bytes": 2198743,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "b2818cf323d931a174d31ed184ab7e270b7ff4a6f061c462940b73289caa5823",
+   "bytes": 2196770,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "ac31653d9a99c01974495dde55eb97acaeefb4f72e37af0cf8bcc34e1905c661",
+   "bytes": 2196856,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "8d3bbf54d2db368d7e1dbd94c25f5db842c8c3a1e87da3cca3c80b53badbd223",
+   "bytes": 2194254,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "9ab78b1cd01d4b6656817fcfada1e9828330c827c3a08a4f281c6294a6cfa633",
+   "bytes": 2194105,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "0c5e2cb1d24bf4da67b34afff8566a5cd54c9c0a55fab63064d294f9083e04f7",
+   "bytes": 2198665,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "9449b05251779e6e63fdf0afc15b43fe6b5d3ff71cc896f7655f161514e4289b",
+   "bytes": 2197877,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "ee02902a23d9d0f803dd3d5f5cc62dd944529bfd412c1b09c71d823d9ede5f92",
+   "bytes": 2197389,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "53f6266aa2572fbe00319d3ce4efc8b5b8bdb0fc69374610514d9103846b3f5b",
+   "bytes": 2196565,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "d733658109c7fb941bec0ba6f898a8427822879a5d710a20286a6c44b4b7b70e",
+   "bytes": 2193839,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a10x100_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.01_a10x100_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "01c33cd464e6d0390a52c7bb7e8c1840257dfe58247054b47c6e22f1ee2b84b8",
+   "bytes": 2195231,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "62f1565506059795272855b2094f0faef275fb3717d31c79bc19c90741a69670",
+   "bytes": 2199560,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "ee87d83fa352baba70ff560a61cb9521e973fd94c8fa66f2e9e5c0075f341de8",
+   "bytes": 2199722,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "5d6214aa6dad10a8a592d355e90f64e13a19bf61d146459df99b9ec30fbbeaed",
+   "bytes": 2196715,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "666424bf3131f0e185c20516a5211012cfcdd923af6287a9441e80a02eb36102",
+   "bytes": 2195010,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "18a45519493afcf7216bcaf8b0daa6ec32cb3eb7c1854039e7f6a82b75283c89",
+   "bytes": 2195276,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "3b463b82dde07d4900c86fa7ea6e731338b4571350ea12cd7a48bd5c531ea878",
+   "bytes": 2195883,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "b078c44793670915ce02e5a29f528b6af899baf024e263801de0c7173493d57d",
+   "bytes": 2197396,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "f0d896edc7fefc48d98e0db5611fa1fb58341a822e9258163101abef6621db45",
+   "bytes": 2196324,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "54e1ee554df76ec8741c77e040c3f1e8e0016de0c72da68a3ca0f9e160c079d7",
+   "bytes": 2196169,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "41786b918d98a92421aac6e47231eb8840331bd6dfc27126c973230b378e3fea",
+   "bytes": 2199466,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "1f9a8863070ea58dba858114adefe2407cb0c1309193cad50c5e6cf10f066ca8",
+   "bytes": 2194913,
+   "lines": 3000
+  },
+  "pilot1_lr0.01_a200x05_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.01_a200x05_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "893bed4d910440edd7acda4a9a20f00d94bf91950cc82a4984d3455cb7504854",
+   "bytes": 2196302,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "2399852097850fafa9b7c73ad8a3548197454261508a2427c8a9a22bc663674f",
+   "bytes": 2197252,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "38836042edc1f56eae0539aecfc350df7d04e6ca06556fdb906721a3174ce800",
+   "bytes": 2196753,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "d278836239ecd6356997749a02687b6fb397327acbdb022c8d8193e3601a043e",
+   "bytes": 2199667,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "d8b7ba46abde1a218f6da240293a1d12455c5ff3536359d1df25b07121d928a8",
+   "bytes": 2199469,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "c36ed76f126ce32588023837809c65715cd3b1988e6c8043c6f133c669de9ab7",
+   "bytes": 2194385,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "1c0e59b05eb24fd804484429a40e2f709dbbf3ebef726fbb58a2da358f4cd7c9",
+   "bytes": 2196025,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "ca5c574b220f8c600d6c38a86ff1121a1008d90b8027111a186609d218d59182",
+   "bytes": 2194831,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "e373607b24f5b14439643a93fd6e2e871f979c087f17028e2973eb081cef0836",
+   "bytes": 2193742,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "b848e5e9cccf3f338ce956977149d71c264ba4af61c6b456f9f7698234245bbc",
+   "bytes": 2195315,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "f398ca118226258a710a496b8907e9011e2fa61ae6bf70dcc962339ace0f8461",
+   "bytes": 2194159,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "66860bf6a0e650a55a691b987a4fc36ba5347b7406956c2f3d7e742535723108",
+   "bytes": 2198757,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a10x100_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.03_a10x100_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "a1d6a9a775bd0bbc62f1ffe5cfcf3a8517fd3eaaea666c6433ed981613291488",
+   "bytes": 2198557,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "21d65000e119398e4fde5df449eb4a41894727254c0fe05e17bc2a8bd8b40591",
+   "bytes": 2200347,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "3b8a622ee46f50e4576c24cefb608fe1ec195d4114fb5016b65bf94acdf78fef",
+   "bytes": 2199430,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "11b945116b4e4eeb651e000e623e515e4a759a1936b9ffad36e6720c1a764fd0",
+   "bytes": 2193526,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "f60ea92a2e51ad49d6c053832d4cd16a32cb8b9995ac37140fe942364080a623",
+   "bytes": 2196299,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "6a93839659f41697139d5332e3d5df4de765c7bb5b1e5310cbb131d45bf3f060",
+   "bytes": 2194793,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "02dfad360cf83711e55d2f0ec1f658096e21cd0a090de94727a3b13be599551b",
+   "bytes": 2193272,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "4c28054539930a18dcabe32632f48114e724e8f058a9dcbbac2771672997a748",
+   "bytes": 2197582,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "5d8decf4247217c6ab0cd404b67781d424ca610c7d4a28476e53745e5d4b30c8",
+   "bytes": 2202107,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "50365cff6282c9cc5d33a7f194823b45443e32e8efb4a2bac4cd648bca7282f1",
+   "bytes": 2197100,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "8a510b3f189c18fc8f99954ec71c14dc0893b8a49b8b87fc6077e012e7b944f1",
+   "bytes": 2196770,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "c6e03e40cc0183322985f28003b59968ffecdb8f750a3a36748892877cd8963d",
+   "bytes": 2198305,
+   "lines": 3000
+  },
+  "pilot1_lr0.03_a200x05_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.03_a200x05_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "dee2b5265a66604db0409c484c34c11e4095e9feb5bbc544f40bfec31455b94e",
+   "bytes": 2200006,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "a08701dc4458abb2128e241b4b19e16e378b50a579ee4df4c363fe4bab60278f",
+   "bytes": 2196118,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "9e044ba7730379c822579ba6787d5db04b643f141f6ec5698e6632082c4df22f",
+   "bytes": 2198121,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "de96be828485fa3c4133547d5b4b9b32e05f2acd4afe340967d3da0948ad7eca",
+   "bytes": 2201953,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "36abc0e8fa659f137e115b54649eb0686637cb51abe486c45c9de11eebfdce7c",
+   "bytes": 2196557,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "84d43a4c01a6d090ef688c3d63bbf5391cb6363c98cc02315edad1bdc8f35324",
+   "bytes": 2197622,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "2c6b04edbd322d773f6172ace93ed6235917074dd94110b71573c965077b9d29",
+   "bytes": 2196373,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "b1ede8c45b1950e2b8ee53a5de2fc00a7ca481127d9d5fd66c012aacf154acd7",
+   "bytes": 2191211,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "339d2037abc8ec50b1e98423e24985396afd65f43df11fdff0db26c6c9c76043",
+   "bytes": 2193000,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "46de7fe72dc2476ad6562679bd8002aed5ad1de75b2b4f5770c70b38c02a7878",
+   "bytes": 2193608,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "461780eb0b00e6e414c0acf7fea8622dfca827de8516ca721a6e3baa6b491bbf",
+   "bytes": 2194380,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "4a1ea414945d66b9f4753ec7be56d037e0ce039dd34c67eb229f2a8293726c86",
+   "bytes": 2198639,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a10x100_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.1_a10x100_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "63426dd742d63cfee908a1ac36d06bead45217dfa5b0bef9e274bd04aeedf753",
+   "bytes": 2196510,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "24c049d582288f9194219ff5dc99b012031b478e73425ec57efacbb783d580f9",
+   "bytes": 2197317,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "272b738e9873c87257c343954da7e3e178b1b4f63e7a1bc25c26f16f9e89e7e7",
+   "bytes": 2199711,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "b957774f0db6b1ac629ecf3e91a8e5a0dc1ce93eadc61903c0649d9934ffd953",
+   "bytes": 2196929,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "b0da0abd006f735da7305237eb46da109b3981849f116deb3e9f45970e4f39fd",
+   "bytes": 2196894,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "886c4684bff526759054d49e838043c3135ac2a82d35944c95bb26391318e885",
+   "bytes": 2196759,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "f8b0748fe162967a202c5ca364f66ca50a13e3df05af04fa97eddc44cd3c44ca",
+   "bytes": 2195285,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "4bc0f0e0c12edcd9791fb76ead94a38f7b1ba6b78e61f2a4874f61abd7f1f9ac",
+   "bytes": 2197608,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "db9eacb335371eec60ec757cd91d6f62c4a4997f9e59969f06e6165acbd13872",
+   "bytes": 2196754,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "6cfe78116f4ba09e601657c5ee6db50e2b9260ed7ba1274068f7ebe89641588f",
+   "bytes": 2200127,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "47378a59c2e0109dd08c95bfbb711f4e7f0807957234dc137cdf58286b9089ba",
+   "bytes": 2195056,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "48e0f70c64c0bd930f71b6b075b4c5faaf2b3c85e35401526dc02f9b875a1d65",
+   "bytes": 2196927,
+   "lines": 3000
+  },
+  "pilot1_lr0.1_a200x05_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.1_a200x05_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "b903659299bd14e22fd5ca4291f44a3359b2de520191c584688dd520c98f0b16",
+   "bytes": 2194631,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "7f9cfbcebb51c7e8a8bc684f4689c67ed8ab91ddd6cf83f7a3b6107646d039ad",
+   "bytes": 2199452,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "7213d85cf78a150847915393cc7c39a4314136e1f8d706e9307adc51c36860f6",
+   "bytes": 2198950,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "98d17c9847fee6d6177c42793c73f767ef99719c1f520951d50eef570037ef7b",
+   "bytes": 2193187,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "b70315cedc092ff92d36df9f74f8fb1f10a00ed6c62873dbebc2fddf71933601",
+   "bytes": 2193913,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "8560a602affdc82e4a227cca5ea4759f245a22f4a7490ff64dbdf2708a1ed81b",
+   "bytes": 2200484,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "20b059f75801577b849e31a528ede457730d876e4d4e14a0a4949c1fe25daf2b",
+   "bytes": 2199512,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "32169a304a81084a056a72d4d82756d64c66ebc6d99dd093438bae27c7c1353e",
+   "bytes": 2198087,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "1b3d52d78cc1b9d8d3cd5d453e630160570be603512a4a7f6e7a1ace2dc5a569",
+   "bytes": 2198206,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "ac958d56a3fb69c3c855d1005051b0cc6a419b69dfed417e0ecf8f070017b1b7",
+   "bytes": 2199040,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "690b64d28f3ac41afc24739872f92e2546bad88f5e4fde7cf9818bce0522ea1f",
+   "bytes": 2198742,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "ef7b713fbd451b3c08818d5daf56e54c61eaaa369027e7ac92ba3203fa2b6547",
+   "bytes": 2201106,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a10x100_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.3_a10x100_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "021c390ed554196cbe9fd5ce4e7e02a09191c0a08c623e643dece1b28c737fb4",
+   "bytes": 2198138,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_spiral3_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_spiral3_s100/evaluations.jsonl",
+   "sha256": "901f440286412274c87c008b62c55982213837df650f42c22412a9f228698759",
+   "bytes": 2198731,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_spiral3_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_spiral3_s101/evaluations.jsonl",
+   "sha256": "7b3e80dbe7f453422219eacc22a5e081c01a186993036f8d62a4bfe50163ee62",
+   "bytes": 2198431,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_spiral_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_spiral_s100/evaluations.jsonl",
+   "sha256": "a8731005e5e3e5560c6fb0deb489675e72f7cf920e7a43c29e6134e78ebfd32f",
+   "bytes": 2198114,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_spiral_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_spiral_s101/evaluations.jsonl",
+   "sha256": "591f3283fbe699890e123bb16d76253b49b78403182f9bdcc5dbaf89991dea92",
+   "bytes": 2198533,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_xor_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_xor_s100/evaluations.jsonl",
+   "sha256": "617d25ca6441c15d3cd9fc96ced0ab5f676fd5376af1e6a89b19dd6913b3b37a",
+   "bytes": 2196582,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_baldwin_xor_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_baldwin_xor_s101/evaluations.jsonl",
+   "sha256": "251de6c76893012515432b6c48ed1df1d09c99ea9b93d77429ac4d5a191b3703",
+   "bytes": 2196918,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_spiral3_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_spiral3_s100/evaluations.jsonl",
+   "sha256": "04df883e253d6b7cbbaf2d80a76e7c74db9f84e2c4f667f5c661ba5871a59b7e",
+   "bytes": 2194189,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_spiral3_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_spiral3_s101/evaluations.jsonl",
+   "sha256": "693595b0588667f26ffaa3c282dd6e6bb6f24d5c6f05a811758098a3b611b6ca",
+   "bytes": 2197220,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_spiral_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_spiral_s100/evaluations.jsonl",
+   "sha256": "2a29681f04f84fd64a59713a5c23f91ebc7e51913d2c5e3a11f678f614417446",
+   "bytes": 2195834,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_spiral_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_spiral_s101/evaluations.jsonl",
+   "sha256": "091e9a25db12764189fb9bbd95997a413aa9229b6579775c7248b933bf117b15",
+   "bytes": 2195314,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_xor_s100": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_xor_s100/evaluations.jsonl",
+   "sha256": "702f1146df744e1af0442e453505b352c4c1efea626ddb408f63f855d60668ac",
+   "bytes": 2195185,
+   "lines": 3000
+  },
+  "pilot1_lr0.3_a200x05_lamarck_xor_s101": {
+   "path": "runs/pilot1_lr0.3_a200x05_lamarck_xor_s101/evaluations.jsonl",
+   "sha256": "f7a6886148610a31824fc191a7a9ca48494823ddb78735e82fba899246830ce6",
+   "bytes": 2194013,
+   "lines": 3000
+  }
+ }
+}

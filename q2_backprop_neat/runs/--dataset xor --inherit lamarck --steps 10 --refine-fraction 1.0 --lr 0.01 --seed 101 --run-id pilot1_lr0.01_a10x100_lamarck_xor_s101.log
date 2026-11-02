@@ -1,0 +1,9 @@
+dataset xor | lamarck | pop 100 | 10 steps x 100 genomes | -> 30 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : xor
+generations      : 30
+budget           : 30,000/30,000 gradient steps over 3,000 refinements
+fit accuracy     : 0.739
+val accuracy     : 0.671
+champion size    : 1 nodes, 2 enabled connections (gen 6, genome 391)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/pilot1_lr0.01_a10x100_lamarck_xor_s101/

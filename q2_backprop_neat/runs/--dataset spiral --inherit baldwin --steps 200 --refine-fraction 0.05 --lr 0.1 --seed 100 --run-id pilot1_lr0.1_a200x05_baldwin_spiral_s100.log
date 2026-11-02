@@ -1,0 +1,9 @@
+dataset spiral | baldwin | pop 100 | 200 steps x 5 genomes | -> 30 generations, 30,000 of 30,000 steps | lam 0.0 | cap None
+
+dataset          : spiral
+generations      : 30
+budget           : 30,000/30,000 gradient steps over 150 refinements
+fit accuracy     : 0.871
+val accuracy     : 0.829
+champion size    : 3 nodes, 5 enabled connections (gen 9, genome 812)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q2_backprop_neat/runs/pilot1_lr0.1_a200x05_baldwin_spiral_s100/

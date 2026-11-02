@@ -17,3 +17,7 @@ checkpoints/
 
 # The submission tarball itself
 astra_submission_*.tar.gz
+
+# Q2 pilot 1 per-evaluation logs: kept on disk, sha256 in
+# q2_backprop_neat/runs/pilot1_evaluations_manifest.json (later runs write .jsonl.gz)
+q2_backprop_neat/runs/pilot1_*/evaluations.jsonl
