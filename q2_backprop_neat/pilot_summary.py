@@ -1,7 +1,12 @@
 """Summarise the exploratory pilots and apply the pre-registered rules.
 
-    python pilot_summary.py lr     # pilot 1 -> the learning rate
-    python pilot_summary.py lam    # pilot 2 -> the formal lambda grid
+    python pilot_summary.py lr     # pilot 1b -> the learning rate
+    python pilot_summary.py lam    # pilot 2b -> the formal lambda grid
+    python pilot_summary.py lr --static   # the static-threshold pilot 1 (diagnostic)
+
+The primary pilots are the adaptive-speciation runs pilot1b_* / pilot2b_*.
+--static summarises the preserved static-threshold runs pilot1_* / pilot2_*
+(preliminary mechanism evidence, not used for any choice).
 
 Reads only each run's selection.json / failure.json: champion VALIDATION
 accuracy and connection count. Held-out is never read. Exits non-zero if
@@ -68,8 +73,11 @@ def sig2(x: float) -> float:
     return float(f"{x:.2g}")
 
 
+PREFIX = "b"
+
+
 def lr_pilot() -> int:
-    ids = {(lr, a, s, d, seed): f"pilot1_lr{lr}_{a}_{s}_{d}_s{seed}"
+    ids = {(lr, a, s, d, seed): f"pilot1{PREFIX}_lr{lr}_{a}_{s}_{d}_s{seed}"
            for lr in LRS for a in ALLOCS for s in STRATS for d in DATASETS for seed in SEEDS}
     good, bad = collect(ids)
     print(f"{'lr':>6} | " + " | ".join(f"{a} {s[:4]} val" for a in ALLOCS for s in STRATS)
@@ -101,7 +109,7 @@ def lr_pilot() -> int:
 
 
 def lam_pilot() -> int:
-    ids = {(lam, s, d, seed): f"pilot2_lam{lam}_a50x20_{s}_{d}_s{seed}"
+    ids = {(lam, s, d, seed): f"pilot2{PREFIX}_lam{lam}_a50x20_{s}_{d}_s{seed}"
            for lam in LAMS for s in STRATS for d in DATASETS for seed in SEEDS}
     good, bad = collect(ids)
     A, C = {}, {}
@@ -136,6 +144,8 @@ def lam_pilot() -> int:
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if "--static" in sys.argv[2:]:
+        PREFIX = ""
     if mode not in ("lr", "lam"):
         print(__doc__)
         raise SystemExit(2)

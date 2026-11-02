@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Q2 exploratory pilots (validation only; held-out is never read).
 #
-#   bash pilots.sh lr            # pilot 1: learning rate, 96 runs
-#   bash pilots.sh lam <lr>      # pilot 2: penalty scale at the chosen lr, 60 runs
+#   bash pilots.sh lr            # pilot 1b: learning rate, 96 runs
+#   bash pilots.sh lam <lr>      # pilot 2b: penalty scale at the chosen lr, 60 runs
 #   python pilot_summary.py lr | lam
 #   DRY=1 bash pilots.sh lr      # print the exact commands, run nothing
+#
+# Runs use adaptive speciation and are named pilot1b_* / pilot2b_*. The
+# static-threshold pilots (pilot1_*, pilot2_*, see runs/PILOTS.md) are kept
+# as they are; this script cannot recreate their names.
 #
 # Pilot seeds 100-101 are disjoint from the formal seeds 0-4. Every run keeps
 # its own directory under runs/ and its log runs/<id>.log, including failures.
@@ -33,8 +37,8 @@ case "$mode" in
         for strat in lamarck baldwin; do
           for ds in xor spiral spiral3; do
             for seed in 100 101; do
-              id="pilot1_lr${lr}_${tag}_${strat}_${ds}_s${seed}"
-              jobs+=("--dataset $ds --inherit $strat --steps $steps --refine-fraction $frac --lr $lr --seed $seed --run-id $id")
+              id="pilot1b_lr${lr}_${tag}_${strat}_${ds}_s${seed}"
+              jobs+=("--dataset $ds --inherit $strat --steps $steps --refine-fraction $frac --lr $lr --seed $seed --speciation adaptive --run-id $id")
             done
           done
         done
@@ -46,8 +50,8 @@ case "$mode" in
       for strat in lamarck baldwin; do
         for ds in xor spiral spiral3; do
           for seed in 100 101; do
-            id="pilot2_lam${lam}_a50x20_${strat}_${ds}_s${seed}"
-            jobs+=("--dataset $ds --inherit $strat --steps 50 --refine-fraction 0.2 --lr $lr --lam $lam --seed $seed --run-id $id")
+            id="pilot2b_lam${lam}_a50x20_${strat}_${ds}_s${seed}"
+            jobs+=("--dataset $ds --inherit $strat --steps 50 --refine-fraction 0.2 --lr $lr --lam $lam --seed $seed --speciation adaptive --run-id $id")
           done
         done
       done
@@ -70,7 +74,7 @@ done
 
 # Each job is one line of arguments; xargs -L 1 passes them to __one above.
 # (xargs -I would cap a line at 255 bytes on macOS and run nothing.)
-status="runs/${mode}_pilot_status_$(date +%Y%m%d_%H%M%S).txt"   # one per attempt
+status="runs/${mode}_pilot_b_status_$(date +%Y%m%d_%H%M%S).txt"   # one per attempt
 printf '%s\n' "${jobs[@]}" | xargs -P 9 -L 1 bash "$SELF" __one > "$status"
 xargs_code=$?
 
