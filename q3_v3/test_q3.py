@@ -84,14 +84,15 @@ def test_registry_and_heldout_untouched():
         if rel in shipped or "/runs/" in f"/{rel}" or rel.startswith(("runs/", "audits/")):
             continue
         for n in ast.walk(ast.parse(p.read_text())):
-            if isinstance(n, ast.Attribute) and n.attr in names:
+            if (isinstance(n, ast.Attribute) and n.attr in names and isinstance(n.ctx, ast.Load)
+                    and rel != "evaluate_heldout.py"):     # the Gate C one-shot evaluator only
                 offenders.append(f"{rel}:{n.lineno} .{n.attr}")
             if isinstance(n, ast.ImportFrom) and any(a.name in names for a in n.names):
                 offenders.append(f"{rel}:{n.lineno} import")
             if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "getattr"
                     and n.args and getattr(n.args[0], "id", "") == "data"):
                 offenders.append(f"{rel}:{n.lineno} getattr(data, ...)")
-    check("no non-shipped Q3 code reads HELD_OUT*", not offenders, "; ".join(offenders))
+    check("no non-shipped Q3 code except evaluate_heldout.py reads HELD_OUT*", not offenders, "; ".join(offenders))
 
 
 def test_identity_with_shipped_cli(tmp):
