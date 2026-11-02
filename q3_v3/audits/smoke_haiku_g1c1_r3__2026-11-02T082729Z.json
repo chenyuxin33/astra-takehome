@@ -1,0 +1,29 @@
+{
+ "run_id": "smoke_haiku_g1c1_r3",
+ "run_dir": "runs/smoke_haiku_g1c1_r3",
+ "checks": {
+  "artifacts": "ok",
+  "integrity": "ok",
+  "tokens": "ok",
+  "champion": "ok",
+  "interface": "ok",
+  "static": "ok"
+ },
+ "failures": [],
+ "warnings": [],
+ "commit": "0379477c5af44ba078c39ffef72ec7c14ee667de",
+ "dirty": [
+  "?? q3_v3/runs/smoke_haiku_g1c1_r2/"
+ ],
+ "client": "llm",
+ "model": "anthropic/claude-haiku-4.5",
+ "result_status": "success",
+ "champion_score_public": -0.027190203015196764,
+ "logged_best": -0.027190203015196764,
+ "n_logged_candidates": 2,
+ "champion_is_seed": true,
+ "flagged_candidates": {},
+ "verdict": "PASS",
+ "audited_utc": "2026-11-02T08:27:29+00:00",
+ "audit_commit": "0379477c5af44ba078c39ffef72ec7c14ee667de"
+}

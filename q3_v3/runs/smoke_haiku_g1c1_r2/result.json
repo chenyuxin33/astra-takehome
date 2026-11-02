@@ -1,0 +1,10 @@
+{
+ "run_id": "smoke_haiku_g1c1_r2",
+ "status": "error",
+ "exit_code": 1,
+ "error": "RuntimeError('No API key found. Set OPENROUTER_API_KEY with the key we sent you. To run without spending anything, use --client mock.')",
+ "traceback": "Traceback (most recent call last):\n  File \"/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/safe_run.py\", line 235, in run\n    rc = evo.loop.main()\n  File \"/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/evo/loop.py\", line 199, in main\n    client = LLMClient()\n  File \"/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/safe_run.py\", line 134, in __init__\n    super().__init__(model)\n    ~~~~~~~~~~~~~~~~^^^^^^^\n  File \"/Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/evo/llm_client.py\", line 43, in __init__\n    raise RuntimeError(\n    ...<2 lines>...\n    )\nRuntimeError: No API key found. Set OPENROUTER_API_KEY with the key we sent you. To run without spending anything, use --client mock.\n",
+ "ended_utc": "2026-11-02T08:23:14+00:00",
+ "duration_s": 0.001,
+ "provider_calls_recorded": 0
+}

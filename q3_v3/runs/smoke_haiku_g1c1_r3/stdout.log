@@ -1,0 +1,8 @@
+task=ellipses client=openrouter:anthropic/claude-haiku-4.5 cap=500,000
+baselines: {'mean': -0.0454, 'pca (k=6)': -0.0173, 'vae (k=6)': -0.0051}
+  seed     score -0.0272
+  gen   0  best -0.0272  valid 1/1  tokens 2,307
+
+best score: -0.0272
+budget    : 1 calls, 1,209 in + 1,098 out = 2,307 tokens (0% of cap)
+wrote /Users/c.c/Desktop/Papers/ASTRA/astra-takehome/q3_v3/runs/smoke_haiku_g1c1_r3/best.py

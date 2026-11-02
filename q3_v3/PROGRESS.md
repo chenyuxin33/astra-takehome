@@ -1,8 +1,8 @@
 # Q3 progress (factual state for resuming)
 
 Last updated: 2026-11-02, free phase complete plus the key-isolation fix
-(`9a115e2`). The approved Haiku smoke `smoke_haiku_g1c1` failed before any
-provider call: no key in the tool shell. It is preserved as a failed run.
+(`9a115e2`). The Haiku smoke succeeded as `smoke_haiku_g1c1_r3`, run by the
+user in their own terminal. Stopped before Sonnet or any formal run.
 
 ## Hard rules in force
 
@@ -33,12 +33,12 @@ provider call: no key in the tool shell. It is preserved as a failed run.
 
 | | |
 |---|---|
-| real estimated spend (`spend_audit.py`) | $0.00 |
-| provider-settled spend | not recorded |
-| paid calls made | none |
+| real estimated spend (`spend_audit.py`) | $0.0067 (one Haiku call) |
+| provider-settled spend | not recorded; the user still needs to read it off the OpenRouter dashboard |
+| paid calls made | 1 (`smoke_haiku_g1c1_r3`) |
 
-The shipped `spend.py` shows $0.10, which is the mock run billed at Haiku
-rates. That is a known scaffold defect.
+The shipped `spend.py` shows $0.10 in total, most of it the mock run billed
+at Haiku rates. That is a known scaffold defect.
 
 ## Open limitations
 
@@ -62,24 +62,31 @@ rates. That is a known scaffold defect.
 
 ## Paid-run log
 
-| run ID | status | provider calls | est $ | note |
-|---|---|---|---|---|
-| `smoke_haiku_g1c1` | error, before the first call | 0 | 0.00 | The `LLMClient` raised "No API key found": `OPENROUTER_API_KEY` was not in the agent's tool-shell environment. The run ID is consumed and preserved; `audits/smoke_haiku_g1c1__*.json` says FAIL. |
+| run ID | who ran it | status | provider calls | tokens in / out | est $ | audit |
+|---|---|---|---|---|---|---|
+| `smoke_haiku_g1c1` | agent | error, before the first call: no key in the agent's tool shell | 0 | – | 0.00 | FAIL (no artifacts) |
+| `smoke_haiku_g1c1_r2` | user | error, before the first call: same "No API key found" (08:23:14 UTC) | 0 | – | 0.00 | FAIL (no artifacts) |
+| `smoke_haiku_g1c1_r3` | user, own terminal | success, exit 0 | 1 | 1,209 / 1,098 | 0.0067 | PASS; `audits/smoke_haiku_g1c1_r3__*.json` |
 
-## Next action (pending approval)
+Smoke r3:
+- **The interface works end to end.** The default slug
+  `anthropic/claude-haiku-4.5` is available. The usage fields came back, and
+  the user's report, `token_log` and `call_usage` all agree. The response held
+  one complete code block plus trailing commentary and was not truncated
+  (1,098 of 2,048 output tokens). The candidate compiled and was scored.
+- **Haiku's candidate scored −0.0448**, worse than the seed (−0.0272). So
+  `best.py` is the seed program, byte-identical to `tasks/ellipses.SEED`. One
+  call says nothing about how well the optimizer works.
+- **Cost:** about 37% of the $0.018 upper bound. One 12×4 run at this rate is
+  roughly $0.32 before the prompt grows with three programs.
 
-A retry needs a **new** run ID, approved separately (e.g.
-`smoke_haiku_g1c1_r2`), and a shell that actually holds the key: either the
-user's own terminal, or the key made available to the agent's shell. The old
-command below is kept for reference; do not reuse its run ID.
+## Next action (needs a decision)
 
-### Superseded
-
-Run the Haiku smoke, 1 generation × 1 candidate:
-
-```
-cd q3_v3 && ../.venv/bin/python safe_run.py --client llm --generations 1 --candidates 1 --run-id smoke_haiku_g1c1
-```
-
-Upper bound $0.018. Then `audit_run.py runs/smoke_haiku_g1c1`, then
-`spend_audit.py`, then compare with the dashboard.
+- **Provider-settled cost of r3:** read it off the OpenRouter dashboard, then
+  run `spend_audit.py --settled-usd X`.
+- **Sonnet smoke:** separately approved, one call, upper bound $0.037. It
+  confirms the slug, availability, output behaviour and cost before arm B is
+  frozen.
+- **Running it:** the agent's tool shell has no key, so paid runs are run by
+  the user in their own terminal through `safe_run.py`. The agent then runs
+  the audit and spend checks with `env -u OPENROUTER_API_KEY`.
